@@ -63,6 +63,9 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radiu
 .fx .wide{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:12px 14px;font-size:14px;text-align:left}
 .fx .wide i{width:64px;height:30px;border-radius:10px;margin:0;flex:none}
 .i12{background:radial-gradient(at 15% 20%,#ff5fa2,#0000 65%),radial-gradient(at 85% 20%,#5f8bff,#0000 65%),radial-gradient(at 15% 85%,#ffc24d,#0000 65%),radial-gradient(at 85% 85%,#3ddc97,#0000 65%),#333}
+.i13{background:linear-gradient(#16235e,#3b4aa0 35%,#e0705a 72%,#ffc46b)}
+#skyNow{margin:0 0 12px;color:var(--txt);font-size:13.5px;line-height:1.5}
+#skyNow span{color:var(--mut)}
 .i11{background:conic-gradient(#ffb3b3,#ffe0a3,#b8f5c8,#b3d4ff,#dcbcff,#ffb3b3)}
 .moon{display:inline-block;width:22px;height:22px;border-radius:50%;vertical-align:-4px;margin-right:9px;
  background:radial-gradient(circle at 33% 33%,#fff7de,#f1d28a 55%,#c49648);box-shadow:0 0 12px #ffd27a66}
@@ -104,6 +107,7 @@ select,input[type=text],input[type=password],.btn{width:100%;font-size:16px;padd
 <div class="card cf"><div class="fx" id="fx"></div></div>
 
 <div class="card cs">
+ <p id="skyNow" style="display:none"></p>
  <div class="lab">Brightness <b id="briV"></b></div>
  <input type="range" id="bri" min="1" max="255">
  <div id="spdBox"><div class="lab">Speed <b id="spdV"></b></div>
@@ -119,6 +123,10 @@ select,input[type=text],input[type=password],.btn{width:100%;font-size:16px;padd
  <input type="text" id="ssidTxt" placeholder="…or type the network name" autocapitalize="off" autocorrect="off">
  <input type="password" id="pass" placeholder="Password">
  <button class="btn pri" onclick="join()">Save network</button>
+ <label>Location for Sky mode <span style="color:var(--mut)">(Dhaka by default)</span></label>
+ <div class="row"><input type="text" id="lat" inputmode="decimal" placeholder="Latitude"><input type="text" id="lon" inputmode="decimal" placeholder="Longitude"></div>
+ <button class="btn" onclick="saveLoc()">Save location</button>
+ <p class="mut">Find coordinates by long-pressing a place in Google or Apple Maps. Only these numbers are sent to the free Open-Meteo weather service.</p>
  <label>Transmit power</label><select id="tx" onchange="send({tx:this.value})"></select>
  <label>Long-range Wi-Fi</label>
  <select id="lr" onchange="restartSet({range:this.value})"><option value="1">On – best for a weak signal</option><option value="0">Off – normal speed</option></select>
@@ -132,7 +140,7 @@ select,input[type=text],input[type=password],.btn{width:100%;font-size:16px;padd
 </main><script>
 const $=i=>document.getElementById(i);
 let S={on:1,mode:0,color:'FFC880',bri:80,spd:3},pend=null,flying=false,touched=0,drag=false;
-const FX=[[12,'Gradient – colours circling the moon'],[0,'Moon'],[4,'Moon glow'],[1,'Colour'],[3,'Breathe'],[6,'Candle'],[5,'Sunset'],[9,'Ember'],[2,'Rainbow'],[11,'Pastel'],[7,'Ocean'],[8,'Aurora'],[10,'Twilight']];
+const FX=[[13,'Sky – the real light outside, live'],[12,'Gradient – colours circling the moon'],[0,'Moon'],[4,'Moon glow'],[1,'Colour'],[3,'Breathe'],[6,'Candle'],[5,'Sunset'],[9,'Ember'],[2,'Rainbow'],[11,'Pastel'],[7,'Ocean'],[8,'Aurora'],[10,'Twilight']];
 const SW=['FFC880','FFFFFF','FF3B30','FF9500','FFD60A','34C759','00C7BE','0A84FF','5E5CE6','FF2D92'];
 const ANIM=[2,3,4,5,6,7,8,9,10,11,12],COLOURED=[1,3];
 
@@ -164,7 +172,7 @@ W.addEventListener('pointerup',()=>drag=false);W.addEventListener('pointercancel
 
 $('sw').innerHTML=SW.map(c=>`<b style="background:#${c}" onclick="swatch('${c}')"></b>`).join('');
 function swatch(c){const d={color:c};if(!COLOURED.includes(S.mode))d.mode=1;if(!S.on)d.on=1;send(d)}
-$('fx').innerHTML=FX.map(([m,n])=>`<button id="fx${m}"${m==12?' class="wide"':''} onclick="send({mode:${m},on:1})"><i class="i${m}"></i>${n}</button>`).join('');
+$('fx').innerHTML=FX.map(([m,n])=>`<button id="fx${m}"${m>=12?' class="wide"':''} onclick="send({mode:${m},on:1})"><i class="i${m}"></i>${n}</button>`).join('');
 for(const id of['bri','spd']){$(id).oninput=e=>{$(id+'V').textContent=e.target.value;send({[id]:e.target.value})}}
 
 function q(r){return r>-60?'great':r>-70?'good':r>-78?'weak':'very weak'}
@@ -180,9 +188,15 @@ function draw(){
  if(S.txLevels&&!$('tx').options.length)S.txLevels.forEach((v,i)=>$('tx').add(new Option(v=='Auto'?'Auto (recommended)':v+' dBm',i)));
  if('tx'in S)$('tx').value=S.tx;if('lr'in S)$('lr').value=S.lr;if('ble'in S)$('ble').value=S.ble;
  if(S.nets)$('nets').innerHTML=S.nets.map(n=>'<div class="nrow"><span>'+esc(n)+'</span><button data-n="'+esc(n)+'" onclick="forgetNet(this.dataset.n)">Remove</button></div>').join('')||'<p class="mut">None saved yet.</p>';
+ const k=S.sky;$('skyNow').style.display=S.mode==13?'':'none';
+ if(k){$('skyNow').innerHTML=!k.t?'Getting the time from the internet…':'<b>'+k.phase+'</b> <span>· sun '+k.el+'°</span>'+(k.code>=0?' · '+wx(k.code):'')+(k.cloud>=0?' <span>· '+k.cloud+'% clouds</span>':'')+(k.el<-6?' <span>· moon '+Math.round(k.moon*100)+'%</span>':'');
+  if(document.activeElement!=$('lat'))$('lat').value=k.lat;if(document.activeElement!=$('lon'))$('lon').value=k.lon}
  if('ssid'in S)$('wst').innerHTML=S.connected?'Connected to <b>'+esc(S.ssid)+'</b> · '+S.rssi+' dBm ('+q(S.rssi)+')<br>Address: '+S.ip
   :(S.ssid?'Connecting to <b>'+esc(S.ssid)+'</b>… '+esc(S.lastError||''):'No network saved yet.')}
 function forgetNet(n){if(confirm('Forget '+n+'?'))post('/api/forget',{ssid:n}).then(()=>setTimeout(poll,3000)).catch(()=>alert('No reply – try again'))}
+function wx(c){return c<0?'':c==0?'Clear':c<=2?'Partly cloudy':c==3?'Overcast':c<=48?'Fog':c<=57?'Drizzle':c<=67?'Rain':c<=77?'Snow':c<=82?'Showers':c<=86?'Snow showers':'Thunderstorm'}
+function saveLoc(){const a=parseFloat($('lat').value),o=parseFloat($('lon').value);
+ if(isNaN(a)||isNaN(o)||Math.abs(a)>90||Math.abs(o)>180)return alert('Enter latitude (-90..90) and longitude (-180..180), e.g. 23.81 and 90.41');send({lat:a,lon:o})}
 function poll(){if(flying||pend||drag||Date.now()-touched<4000)return;
  tfetch('/api/state').then(r=>r.json()).then(s=>{take(s);net('ok','Connected')}).catch(()=>net('bad','No reply – weak signal'))}
 function scan(){$('ssid').innerHTML='<option>Scanning…</option>';tfetch('/api/scan').then(r=>r.json()).then(l=>{

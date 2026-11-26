@@ -8,7 +8,16 @@ Original hardware design and starter code by
 
 ## Features
 
-- **13 effects:** Moon, Moon glow, Colour, Breathe, Candle, Sunset, Ember, Rainbow, Pastel,
+- **Sky mode (live):** the lamp follows the real sky at your location. It goes from moonlight
+  at night (brighter at full moon) through dawn pink, sunrise orange and golden hour to
+  daylight, and then dusk. It's softened by real cloud cover, tinted by rain or fog, and flashes
+  gently in a thunderstorm.
+  - Time comes from the internet.
+  - The sun position and moon phase are calculated on the lamp.
+  - The weather comes from [Open-Meteo](https://open-meteo.com) every 15 minutes. It's free,
+    needs no account, and only gets your coordinates.
+  - The location defaults to Dhaka and can be changed under settings.
+- **13 more effects:** Moon, Moon glow, Colour, Breathe, Candle, Sunset, Ember, Rainbow, Pastel,
   Ocean, Aurora, Twilight and Gradient (colours circling the moon). All animations are smooth
   and tuned so that they stay visible through the diffuser.
 - **Phone and desktop web app:** colour wheel, swatches, brightness and speed sliders. The layout
@@ -63,10 +72,12 @@ python3 ~/.platformio/packages/tool-esptoolpy/esptool.py --chip esp32c3 \
   --port $(ls /dev/cu.usbmodem* | head -1) --baud 115200 \
   --before usb_reset --after hard_reset --no-stub \
   write_flash -z --flash_mode dio --flash_freq 80m --flash_size 4MB \
-  0x10000 .pio/build/esp32c3_supermini/firmware.bin
+  0x8000 .pio/build/esp32c3_supermini/partitions.bin 0x10000 .pio/build/esp32c3_supermini/firmware.bin
 ```
 
-This writes only the program, so saved Wi-Fi networks and lamp settings are kept. On some
+This writes the partition table and the program, but not the settings area (0x9000), so saved
+Wi-Fi networks and lamp settings are kept. The firmware uses the `huge_app` layout (a 3 MB app
+area), which needs the partition table written once. On some
 setups you have to use PlatformIO's own Python instead of `python3`.
 
 ## First-time setup
@@ -98,7 +109,7 @@ on | off | toggle | mode <name> | color FF8800 | bri 1-255 | spd 1-10
 wifi Network|Password | forget | hotspot | reboot
 ```
 
-Mode names are `moon glow solid breathe candle sunset ember rainbow pastel ocean aurora
+Mode names are `sky moon glow solid breathe candle sunset ember rainbow pastel ocean aurora
 twilight gradient`. You can send several commands at once by separating them with `;`.
 Characteristic `…0003` (read/notify) reports the current state.
 
@@ -119,6 +130,7 @@ Characteristic `…0003` (read/notify) reports the current state.
 ```
 firmware/              PlatformIO project (Arduino core 2.0.17, pinned)
   src/main.cpp         modes, Wi-Fi, web server, Bluetooth, serial commands
+  src/sky.h            Sky mode: time sync, sun position, moon phase, Open-Meteo weather
   src/led_driver.h     WS2812 driver over SPI + DMA
   src/web_page.h       the phone web app (source)
   tools/gen_web.py     gzips the web app before every build -> web_page_gz.h

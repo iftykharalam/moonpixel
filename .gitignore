@@ -8,3 +8,6 @@
 # Generated before every build by firmware/tools/*.py
 firmware/src/web_page_gz.h
 firmware/src/web_icons.h
+
+# OTA update password (generated on first build; never commit)
+firmware/ota_secret.txt

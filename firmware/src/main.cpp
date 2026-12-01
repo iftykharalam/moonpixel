@@ -15,6 +15,7 @@
 #include <Preferences.h>
 #include <esp_system.h>
 #include <esp_wifi.h>
+#include <ArduinoOTA.h>
 #include "driver/gpio.h"
 #include "soc/gpio_periph.h"
 #include <NimBLEDevice.h>
@@ -81,6 +82,11 @@ constexpr uint8_t MAX_NETS = 3;         // saved networks; the lamp joins the st
 struct NetCred { String ssid, pass; };
 NetCred nets[MAX_NETS];
 uint8_t netCount = 0, rotateIdx = 0;
+int      curNet = -1, curRssi = -1000;   // network being tried / used, and its scan signal
+uint8_t  netFail[MAX_NETS] = {0};       // failed attempts in a row, per saved network
+uint32_t netCool[MAX_NETS] = {0};       // skip this network until (millis) after repeated failures
+bool     useB = true;                   // 802.11b-only for this attempt (long-range, weak signals only)
+constexpr int LR_BELOW_DBM = -68;       // long-range mode kicks in only below this signal
 bool     apOn = false, wasConnected = false, ledDirty = true, settingsDirty = false;
 uint32_t lastStaTry = 0, staUpSince = 0, staDownSince = 0, settingsDirtyAt = 0;
 uint8_t  autoIdx = 0, txInUse = 0;
@@ -356,7 +362,8 @@ void applyRadioSettings() {
   WiFi.setTxPower(TX_ENUM[txInUse]);
   // Long-range mode: 802.11b only (1-11 Mbps DSSS). Far more tolerant of a weak signal than the
   // faster modes; plenty for a lamp. Only touched when it actually differs, to avoid a reconnect.
-  uint8_t want = cfg.lr ? WIFI_PROTOCOL_11B : (WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N);
+  // Used only for weak networks: some access points (e.g. a Mac's hotspot) refuse 11b-only clients.
+  uint8_t want = (cfg.lr && useB) ? WIFI_PROTOCOL_11B : (WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N);
   uint8_t have = 0;
   if (esp_wifi_get_protocol(WIFI_IF_STA, &have) == ESP_OK && have != want) esp_wifi_set_protocol(WIFI_IF_STA, want);
 }
@@ -392,23 +399,33 @@ static void saveNets() {
 
 // Scan, then pick the saved network with the strongest signal. If none is heard (a weak signal
 // can be missed by a single scan), try the saved networks in turn.
+static bool cooling(uint8_t k) { return (int32_t)(netCool[k] - millis()) > 0; }
+
+// Scan, then pick the strongest saved network that isn't "cooling off" after repeated failures.
+// If none is heard (a weak signal can be missed by one scan), try the saved networks in turn.
 static void chooseNetwork() {
-  if (netCount == 0) { staSsid = ""; staPass = ""; return; }
-  int best = 0;
-  if (netCount > 1) {
-    int n = WiFi.scanNetworks(false, true);
-    int bestRssi = -1000; best = -1;
-    for (uint8_t k = 0; k < netCount; k++)
+  if (netCount == 0) { staSsid = ""; staPass = ""; curNet = -1; return; }
+  int n = WiFi.scanNetworks(false, true);
+  int best = -1, bestRssi = -1000;
+  for (int pass = 0; pass < 2 && best < 0; pass++)            // pass 1 also allows cooling networks
+    for (uint8_t k = 0; k < netCount; k++) {
+      if (pass == 0 && cooling(k)) continue;
       for (int i = 0; i < n; i++)
         if (WiFi.SSID(i) == nets[k].ssid && WiFi.RSSI(i) > bestRssi) { bestRssi = WiFi.RSSI(i); best = k; }
-    WiFi.scanDelete();
-    if (best < 0) {
-      rotateIdx = (rotateIdx + 1) % netCount; best = rotateIdx;
-      Serial.println("[wifi] no saved network heard in the scan; trying them in turn");
-    } else {
-      Serial.printf("[wifi] strongest saved network: \"%s\" (%d dBm)\n", nets[best].ssid.c_str(), bestRssi);
     }
+  WiFi.scanDelete();
+  if (best < 0) {
+    for (uint8_t t = 0; t < netCount; t++) {                  // next one in turn, preferring non-cooling
+      rotateIdx = (rotateIdx + 1) % netCount;
+      if (!cooling(rotateIdx)) break;
+    }
+    best = rotateIdx; bestRssi = -1000;
+    Serial.println("[wifi] no usable saved network heard in the scan; trying them in turn");
+  } else {
+    Serial.printf("[wifi] strongest saved network: \"%s\" (%d dBm)\n", nets[best].ssid.c_str(), bestRssi);
   }
+  curNet = best; curRssi = bestRssi;
+  useB = bestRssi < LR_BELOW_DBM;                            // unknown signal counts as weak
   staSsid = nets[best].ssid; staPass = nets[best].pass;
 }
 
@@ -417,6 +434,7 @@ void beginSta() {
   applyRadioSettings();
   WiFi.disconnect(false, false);
   chooseNetwork();
+  applyRadioSettings();                 // protocol depends on the chosen network's signal
   Serial.printf("[wifi] connecting to \"%s\" at %s dBm ...\n", staSsid.c_str(), TX_LABEL[txInUse]);
   WiFi.disconnect(false, false);
   WiFi.begin(staSsid.c_str(), staPass.c_str());
@@ -490,6 +508,7 @@ void onWiFiEvent(arduino_event_id_t event, arduino_event_info_t info) {
     case ARDUINO_EVENT_WIFI_STA_GOT_IP:
       connectCount++;
       failStreak = 0;
+      if (curNet >= 0) netFail[curNet] = 0;
       lastError = "";
       Serial.printf("[wifi] CONNECTED  IP %s  signal %d dBm  channel %d  tx %s dBm\n",
                     WiFi.localIP().toString().c_str(), WiFi.RSSI(), WiFi.channel(), TX_LABEL[txInUse]);
@@ -497,6 +516,11 @@ void onWiFiEvent(arduino_event_id_t event, arduino_event_info_t info) {
     case ARDUINO_EVENT_WIFI_STA_DISCONNECTED: {
       uint8_t r = info.wifi_sta_disconnected.reason;
       lastReason = r; discCount++; failStreak++;
+      if (curNet >= 0 && ++netFail[curNet] >= 8) {           // keeps failing: give the others a turn
+        netFail[curNet] = 0; netCool[curNet] = millis() + 600000UL;
+        lastStaTry = 0;                                       // re-choose right away
+        Serial.printf("[wifi] \"%s\" keeps failing: skipping it for 10 min\n", nets[curNet].ssid.c_str());
+      }
       Serial.printf("[wifi] disconnected: reason %d = %s (tx %s dBm)\n", r, reasonName(r), TX_LABEL[txInUse]);
       if (r == WIFI_REASON_NO_AP_FOUND) lastError = "(router not heard)";
       else if (r == WIFI_REASON_AUTH_FAIL) lastError = "(wrong password?)";
@@ -517,7 +541,7 @@ void manageWifi() {
   bool connected = WiFi.status() == WL_CONNECTED;
 
   if (connected) {
-    if (!wasConnected) { staUpSince = now; wasConnected = true; MDNS.begin(HOST_NAME); skyBeginTime(); }
+    if (!wasConnected) { staUpSince = now; wasConnected = true; MDNS.begin(HOST_NAME); MDNS.addService("http", "tcp", 80); MDNS.enableArduino(3232, true); skyBeginTime(); }
     if (apOn && WiFi.softAPgetStationNum() > 0) staUpSince = now;  // someone is using it: wait
     if (apOn && now - staUpSince > AP_OFF_AFTER_MS) stopAp();
   } else {
@@ -590,7 +614,10 @@ void printDiag(Print& out) {
   out.printf("LED state         : %s mode %d, brightness %d, speed %d\n", cfg.on ? "on" : "off",
              cfg.mode, cfg.bri, cfg.spd);
   out.printf("Saved networks    : %u (joins the strongest it can hear)\n", netCount);
-  for (uint8_t i = 0; i < netCount; i++) out.printf("  %u. \"%s\"%s\n", i + 1, nets[i].ssid.c_str(), nets[i].ssid == staSsid ? "   <- current" : "");
+  for (uint8_t i = 0; i < netCount; i++) out.printf("  %u. \"%s\"%s%s\n", i + 1, nets[i].ssid.c_str(),
+             (int)i == curNet ? "   <- current" : "", cooling(i) ? "   (skipped for now: kept failing)" : "");
+  out.printf("Wi-Fi mode        : %s (signal %d dBm; long-range is used below %d dBm)\n",
+             (cfg.lr && useB) ? "802.11b long-range" : "802.11b/g/n normal", curRssi, LR_BELOW_DBM);
   out.printf("Wi-Fi status      : %s\n", WiFi.status() == WL_CONNECTED ? "CONNECTED" : "not connected");
   if (WiFi.status() == WL_CONNECTED)
     out.printf("  IP %s  signal %d dBm  channel %d  router %s\n", WiFi.localIP().toString().c_str(),
@@ -984,11 +1011,39 @@ void setup() {
 
   setupRoutes();
   server.begin();
+
+  // Over-the-air updates (pio run -e ota -t upload). Password-protected: the password is compiled
+  // in from ota_secret.txt (see tools/ota_secret.py). The new firmware goes to the spare app slot
+  // and is only used if it arrives complete, so a failed upload leaves the lamp unchanged.
+  ArduinoOTA.setHostname(HOST_NAME);
+  ArduinoOTA.setPassword(OTA_PASSWORD);
+  ArduinoOTA.setMdnsEnabled(false);                    // the lamp already runs mDNS itself
+  ArduinoOTA.onStart([] {
+    Serial.println("[ota] update starting");
+    leds.clear(); leds.show(true);
+  });
+  ArduinoOTA.onProgress([](unsigned int done, unsigned int total) {
+    static int lastTenth = -1;
+    int pct = total ? (int)(done * 100ULL / total) : 0;
+    if (pct / 10 == lastTenth) return;
+    lastTenth = pct / 10;
+    Serial.printf("[ota] %d%%\n", pct);
+    leds.clear();                                      // progress: LEDs fill up in soft blue
+    for (uint8_t i = 0; i < LED_COUNT; i++) if (pct >= (i + 1) * 100 / LED_COUNT - 12) leds.set(i, 0, 6, 24);
+    leds.show(true);
+  });
+  ArduinoOTA.onEnd([] { Serial.println("[ota] done - restarting into the new firmware"); });
+  ArduinoOTA.onError([](ota_error_t e) {
+    Serial.printf("[ota] failed (error %u) - still running the old firmware\n", (unsigned)e);
+    ledDirty = true;
+  });
+  ArduinoOTA.begin();
   Serial.printf("[web] ready. %u saved network(s). Send 'd' over serial for diagnostics.\n", netCount);
   ledDirty = true;
 }
 
 void loop() {
+  ArduinoOTA.handle();
   server.handleClient();
   handlePending();
   manageWifi();

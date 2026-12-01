@@ -26,10 +26,16 @@ Original hardware design and starter code by
   its own moon icon. It's built for a weak Wi-Fi link: taps
   apply at once, requests are queued, and lost requests are retried.
 - **Wi-Fi that copes with a weak signal:**
-  - It stores up to 3 networks and joins the strongest one it can hear.
-  - Long-range mode (802.11b only) works at weaker signals than the normal mode.
+  - It stores up to 3 networks and joins the strongest one it can hear. A network that keeps
+    failing is skipped for 10 minutes, so the lamp moves on to the next one.
+  - Long-range mode (802.11b only) is used only when the signal is weak (below -68 dBm). Some
+    access points, a Mac's hotspot for example, refuse 802.11b-only devices, so the lamp uses
+    normal mode on strong signals.
   - Transmit power adjusts automatically.
   - It reconnects on its own after a dropout.
+- **Over-the-air updates:** new firmware can be sent over Wi-Fi, password-protected. It's
+  written to a spare slot and used only if it arrives complete, so a failed upload changes
+  nothing.
 - **No-flicker LED driver:** the LED data goes out through SPI + DMA, so Wi-Fi activity can't
   corrupt a frame.
 - **Optional Bluetooth LE control.** It's off by default, because on the C3 it slows Wi-Fi.
@@ -59,9 +65,22 @@ Original hardware design and starter code by
 ```bash
 brew install platformio
 cd firmware
-pio run -t upload        # build + flash
-pio device monitor       # serial log, 115200 baud
+pio run -t upload            # build + flash over USB
+pio run -e ota -t upload     # build + flash over Wi-Fi (once OTA firmware is on the lamp)
+pio device monitor           # serial log, 115200 baud
 ```
+
+### Updating over Wi-Fi (OTA)
+
+- **The password:** on your first build, `tools/ota_secret.py` creates a random OTA password in
+  `firmware/ota_secret.txt`. That file is git-ignored, and it is compiled into the firmware and
+  handed to the uploader automatically. **Keep it:** without it, the lamp only accepts updates
+  over USB again.
+- **The address:** `pio run -e ota -t upload` sends to `moonpixel.local`. To use an IP instead,
+  add `--upload-port 192.168.0.180`.
+- **During an update:** the LEDs fill up in soft blue as it progresses, and the lamp restarts when
+  it's done. If an upload fails partway, the lamp keeps running the old firmware, so just run it
+  again.
 
 **If the case is sealed and you can't reach the BOOT button,** and `pio run -t upload` fails
 with "No serial data received", put the chip into download mode over USB and flash at a lower
@@ -72,12 +91,15 @@ python3 ~/.platformio/packages/tool-esptoolpy/esptool.py --chip esp32c3 \
   --port $(ls /dev/cu.usbmodem* | head -1) --baud 115200 \
   --before usb_reset --after hard_reset --no-stub \
   write_flash -z --flash_mode dio --flash_freq 80m --flash_size 4MB \
-  0x8000 .pio/build/esp32c3_supermini/partitions.bin 0x10000 .pio/build/esp32c3_supermini/firmware.bin
+  0x8000 .pio/build/esp32c3_supermini/partitions.bin \
+  0xe000 ~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin \
+  0x10000 .pio/build/esp32c3_supermini/firmware.bin
 ```
 
-This writes the partition table and the program, but not the settings area (0x9000), so saved
-Wi-Fi networks and lamp settings are kept. The firmware uses the `huge_app` layout (a 3 MB app
-area), which needs the partition table written once. On some
+This writes the partition table, the OTA boot selector and the program, but not the settings
+area (0x9000), so saved Wi-Fi networks and lamp settings are kept. The firmware uses the
+`min_spiffs` layout: two 1.9 MB app slots, which OTA needs. You only need USB again if OTA
+isn't on the lamp yet, or if you lose `ota_secret.txt`. On some
 setups you have to use PlatformIO's own Python instead of `python3`.
 
 ## First-time setup

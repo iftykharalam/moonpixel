@@ -87,6 +87,14 @@ uint8_t  netFail[MAX_NETS] = {0};       // failed attempts in a row, per saved n
 uint32_t netCool[MAX_NETS] = {0};       // skip this network until (millis) after repeated failures
 bool     useB = true;                   // 802.11b-only for this attempt (long-range, weak signals only)
 constexpr int LR_BELOW_DBM = -68;       // long-range mode kicks in only below this signal
+// Roaming: while connected, look for a clearly stronger saved network now and then.
+constexpr uint32_t ROAM_EVERY_MS  = 5UL * 60 * 1000;   // how often to check
+constexpr int      ROAM_GOOD_DBM  = -55;               // already this strong: don't bother scanning
+constexpr int      ROAM_MARGIN_DB = 10;                // switch only if the other is this much stronger...
+constexpr int      ROAM_WEAK_DBM  = -75;               // ...or 6 dB stronger when the current one is this weak
+uint32_t lastRoamCheck = 0;
+bool     roamScanning = false;
+uint32_t roamCount = 0;
 bool     apOn = false, wasConnected = false, ledDirty = true, settingsDirty = false;
 uint32_t lastStaTry = 0, staUpSince = 0, staDownSince = 0, settingsDirtyAt = 0;
 uint8_t  autoIdx = 0, txInUse = 0;
@@ -544,6 +552,34 @@ void manageWifi() {
     if (!wasConnected) { staUpSince = now; wasConnected = true; MDNS.begin(HOST_NAME); MDNS.addService("http", "tcp", 80); MDNS.enableArduino(3232, true); skyBeginTime(); }
     if (apOn && WiFi.softAPgetStationNum() > 0) staUpSince = now;  // someone is using it: wait
     if (apOn && now - staUpSince > AP_OFF_AFTER_MS) stopAp();
+
+    // Roaming: a background scan every few minutes; move to a clearly stronger saved network.
+    if (!roamScanning && netCount > 1 && now - staUpSince > 60000 && now - lastRoamCheck > ROAM_EVERY_MS) {
+      lastRoamCheck = now;
+      if (WiFi.RSSI() < ROAM_GOOD_DBM) roamScanning = WiFi.scanNetworks(true, true) == WIFI_SCAN_RUNNING;
+    }
+    if (roamScanning) {
+      int n = WiFi.scanComplete();
+      if (n == WIFI_SCAN_FAILED) roamScanning = false;
+      else if (n >= 0) {
+        roamScanning = false;
+        int cur = WiFi.RSSI(), best = -1, bestRssi = -1000;
+        for (uint8_t k = 0; k < netCount; k++) {
+          if ((int)k == curNet || cooling(k)) continue;
+          for (int i = 0; i < n; i++)
+            if (WiFi.SSID(i) == nets[k].ssid && WiFi.RSSI(i) > bestRssi) { bestRssi = WiFi.RSSI(i); best = k; }
+        }
+        WiFi.scanDelete();
+        bool better = best >= 0 && (bestRssi >= cur + ROAM_MARGIN_DB || (cur < ROAM_WEAK_DBM && bestRssi >= cur + 6));
+        if (better) {
+          roamCount++;
+          Serial.printf("[wifi] roaming: \"%s\" is stronger (%d dBm vs %d dBm) - switching\n",
+                        nets[best].ssid.c_str(), bestRssi, cur);
+          lastStaTry = 0;                                   // reconnect at once; chooseNetwork picks it
+          WiFi.disconnect(false, false);
+        }
+      }
+    }
   } else {
     if (wasConnected) { wasConnected = false; staDownSince = now; }
     if (netCount > 0) {
@@ -616,6 +652,8 @@ void printDiag(Print& out) {
   out.printf("Saved networks    : %u (joins the strongest it can hear)\n", netCount);
   for (uint8_t i = 0; i < netCount; i++) out.printf("  %u. \"%s\"%s%s\n", i + 1, nets[i].ssid.c_str(),
              (int)i == curNet ? "   <- current" : "", cooling(i) ? "   (skipped for now: kept failing)" : "");
+  out.printf("Roaming           : checks every %lu min below %d dBm, switches for +%d dB (+6 when weak); %u switch(es) so far\n",
+             ROAM_EVERY_MS / 60000, ROAM_GOOD_DBM, ROAM_MARGIN_DB, roamCount);
   out.printf("Wi-Fi mode        : %s (signal %d dBm; long-range is used below %d dBm)\n",
              (cfg.lr && useB) ? "802.11b long-range" : "802.11b/g/n normal", curRssi, LR_BELOW_DBM);
   out.printf("Wi-Fi status      : %s\n", WiFi.status() == WL_CONNECTED ? "CONNECTED" : "not connected");

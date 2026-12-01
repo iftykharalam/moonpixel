@@ -28,6 +28,10 @@ Original hardware design and starter code by
 - **Wi-Fi that copes with a weak signal:**
   - It stores up to 3 networks and joins the strongest one it can hear. A network that keeps
     failing is skipped for 10 minutes, so the lamp moves on to the next one.
+  - It roams while connected. Every 5 minutes, unless the signal is already excellent (above
+    -55 dBm), it does a background scan. If another saved network is clearly stronger (+10 dB,
+    or +6 dB when the current one is weak), it switches. The margin stops it bouncing between
+    two similar networks.
   - Long-range mode (802.11b only) is used only when the signal is weak (below -68 dBm). Some
     access points, a Mac's hotspot for example, refuse 802.11b-only devices, so the lamp uses
     normal mode on strong signals.

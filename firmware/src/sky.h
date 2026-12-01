@@ -23,7 +23,7 @@ struct SkyState {
   int wcode = -1;                // WMO weather code, -1 = unknown
   uint32_t lastFetch = 0, lastFetchOk = 0;
   bool lastOk = false;           // did the most recent fetch succeed?
-  String lastErr;
+  char lastErr[48] = "";          // fixed buffer: written by the network task, read by the loop
   const char* phase = "Waiting for time";
 };
 SkyState sky;
@@ -69,13 +69,13 @@ bool skyFetchWeather(float lat, float lon) {
   http.setTimeout(8000);
   String url = "https://api.open-meteo.com/v1/forecast?latitude=" + String(lat, 3) +
                "&longitude=" + String(lon, 3) + "&current=cloud_cover,weather_code";
-  if (!http.begin(tls, url)) { sky.lastErr = "could not start request"; return false; }
+  if (!http.begin(tls, url)) { strlcpy(sky.lastErr, "could not start request", sizeof sky.lastErr); return false; }
   int code = http.GET();
-  if (code != 200) { sky.lastErr = "HTTP " + String(code); http.end(); return false; }
+  if (code != 200) { snprintf(sky.lastErr, sizeof sky.lastErr, "HTTP %d", code); http.end(); return false; }
   String b = http.getString();
   http.end();
   int c = b.indexOf("\"current\":{");
-  if (c < 0) { sky.lastErr = "unexpected reply"; return false; }
+  if (c < 0) { strlcpy(sky.lastErr, "unexpected reply", sizeof sky.lastErr); return false; }
   auto num = [&](const char* key) -> int {
     int k = b.indexOf(key, c);
     return k < 0 ? -1 : b.substring(k + strlen(key)).toInt();
@@ -84,7 +84,7 @@ bool skyFetchWeather(float lat, float lon) {
   sky.wcode = num("\"weather_code\":");
   sky.lastFetchOk = millis();
   sky.lastOk = true;
-  sky.lastErr = "";
+  sky.lastErr[0] = 0;
   Serial.printf("[sky] weather: %d%% cloud, code %d\n", sky.cloud, sky.wcode);
   return true;
 }

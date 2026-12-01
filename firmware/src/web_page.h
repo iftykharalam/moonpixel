@@ -16,105 +16,186 @@ static const char INDEX_HTML[] PROGMEM = R"HTML(<!doctype html>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="MoonPixel">
 <style>
-:root{--bg:#0d0f14;--card:#171a21;--tile:#20242c;--line:#2a2f39;--txt:#eceef2;--mut:#8b93a1;--acc:#ffd27a}
+:root{--bg:#0b0d12;--card:#14171f;--tile:#1c212b;--hover:#252b37;--line:#262c37;--txt:#f0f1f5;--mut:#8d96a6;--acc:#ffd27a;--r:22px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,system-ui,sans-serif}
-main{max-width:440px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(48px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--txt);font:15px/1.45 -apple-system,system-ui,sans-serif;position:relative}
+/* a soft glow in the playing cover's main colour */
+body:before{content:"";position:fixed;inset:0 0 auto;height:60vh;background:radial-gradient(70% 100% at 50% 0,var(--c0,#ffd27a),#0000 70%);opacity:.09;pointer-events:none;transition:background 1s}
 html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 input{-webkit-user-select:text;user-select:text}
-header{display:flex;align-items:center;gap:12px;margin:6px 0 18px}
-h1{font-size:21px;margin:0;font-weight:650}
+main{position:relative;max-width:460px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+button{font:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible,a:focus-visible,.sw b:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ic{width:20px;height:20px;flex:none;fill:currentColor}
+header{display:flex;align-items:center;gap:12px;margin:4px 0 18px}
+.logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#fff1c9,#e5b65c);color:#4a3200;box-shadow:0 6px 20px #ffd27a33}
+.logo .ic{width:26px;height:26px}
+h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em}
+h2{font-size:12px;margin:0 0 10px;color:var(--mut);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
 .grow{flex:1}
-#net{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px;margin-top:2px}
-#net i{width:8px;height:8px;border-radius:50%;background:#666}
+#net{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px}
+#net i{width:7px;height:7px;border-radius:50%;background:#666}
 #net.ok i{background:#4ade80}#net.busy i{background:#fbbf24}#net.bad i{background:#f87171}
-#pwr{width:56px;height:56px;border-radius:50%;border:0;background:var(--tile);color:var(--mut);transition:.2s;display:grid;place-items:center}
-#pwr.on{background:var(--acc);color:#2a1d00;box-shadow:0 0 28px #ffd27a70}
-.card{background:var(--card);border-radius:20px;padding:18px;margin-bottom:14px}
-.wheel{position:relative;width:min(76vw,290px);aspect-ratio:1;margin:4px auto 0;border-radius:50%;touch-action:none;
- background:radial-gradient(circle closest-side,#fff,#fff0),conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red);transition:opacity .3s}
-.wheel.dim{opacity:.35}
-.knob{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #fff;
- box-shadow:0 2px 8px #000a;pointer-events:none}
-.hint{text-align:center;color:var(--mut);font-size:12.5px;margin:10px 0 0}
-.sw{display:grid;grid-template-columns:repeat(5,34px);gap:12px 16px;justify-content:center;margin-top:14px}
-.sw b{width:34px;height:34px;border-radius:50%;border:2px solid #ffffff2a;cursor:pointer}
-.lab{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;margin:2px 0 4px}
-.lab b{color:var(--txt);font-weight:600}
-input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:34px;background:none;margin:0 0 8px}
-input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#2b2f38,var(--acc))}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #000a}
-input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#2b2f38,var(--acc))}
-input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:#fff}
-.fx{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.fx button{background:var(--tile);border:2px solid transparent;border-radius:16px;color:var(--txt);padding:13px 4px 11px;font-size:13px}
-.fx button i{display:block;width:30px;height:30px;border-radius:50%;margin:0 auto 7px}
-.i0{background:radial-gradient(circle at 35% 35%,#fffaf0,#ffd99a 70%)}
-.i4{background:radial-gradient(circle,#ffe4a8 0 34%,#ffb84d66 56%,#0000 72%)}
+#pwr{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--mut);transition:.2s;display:grid;place-items:center}
+#pwr .ic{width:24px;height:24px}
+#pwr.on{border-color:transparent;background:var(--acc);color:#2a1d00;box-shadow:0 0 28px #ffd27a59}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px}
+/* now playing */
+.cm{position:relative;overflow:hidden;isolation:isolate}
+.mbg{position:absolute;inset:-40px;z-index:-1;background:var(--art,none) center/cover;filter:blur(46px) saturate(1.5);opacity:.28}
+.mrow{display:flex;gap:16px;align-items:center}
+.mpic{width:104px;height:104px;flex:none;border-radius:16px;background:var(--tile);position:relative;display:grid;place-items:center;color:#4c5566;overflow:hidden;box-shadow:0 10px 28px #0007}
+.mpic .ic{width:42px;height:42px}
+.mpic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.minfo{min-width:0;flex:1}
+#mtitle{font-weight:700;font-size:18px;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#martist{color:#b6bdca;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:2px}
+#msrc{display:inline-block;margin-top:8px;padding:2px 10px;border-radius:99px;background:#ffffff14;color:var(--acc);font-size:11.5px;font-weight:600}
+#msrc:empty{display:none}
+.mbar{height:5px;border-radius:3px;background:#ffffff17;margin-top:16px;overflow:hidden}
+.mbar i{display:block;height:100%;width:0;border-radius:3px;background:var(--txt)}
+.mtime{display:flex;justify-content:space-between;color:var(--mut);font-size:11.5px;margin-top:5px;font-variant-numeric:tabular-nums}
+#msw{display:flex;gap:6px;margin-top:8px}#msw b{flex:1;height:6px;border-radius:3px}
+#msw:empty{display:none}
+.mut{color:var(--mut);font-size:12.5px;margin:10px 0 0}
+.cm .mut:empty{display:none}
+.mmodes{display:flex;gap:4px;margin-top:14px;padding:4px;border-radius:16px;background:#0006}
+.mmodes button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:none;border:0;border-radius:12px;color:var(--mut);padding:10px 4px;font-size:13px;font-weight:600}
+.mmodes .ic{width:17px;height:17px}
+.mmodes button.sel{background:var(--acc);color:#2a1d00}
+/* sliders */
+.lab{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:13px}
+.lab .ic{width:17px;height:17px}
+.lab b{margin-left:auto;color:var(--txt);font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:34px;background:none;margin:2px 0 8px}
+#spdBox input{margin-bottom:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#2b313d,var(--acc))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:#fff;box-shadow:0 1px 6px #000b}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#2b313d,var(--acc))}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff}
+#skyNow{margin:0 0 14px;font-size:13.5px}#skyNow span{color:var(--mut)}
+/* effects */
+.grp+.grp{margin-top:18px}
+.fx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fx button{display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--tile);border:1.5px solid transparent;border-radius:16px;color:var(--txt);padding:13px 4px 10px;font-size:12.5px;font-weight:500;transition:background .15s,border-color .15s}
+.fx button.sel{border-color:var(--acc);background:#2a2518}
+.fx i{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff}
+.fx i .ic{width:24px;height:24px;filter:drop-shadow(0 1px 2px #0008)}
+.fx i.dk{color:#3a2800}.fx i.dk .ic{filter:none}
+#fxDesc{margin:14px 0 0;color:var(--mut);font-size:12.5px;text-align:center}
+.i0{background:linear-gradient(145deg,#fff6dd,#f0c77c)}
+.i4{background:linear-gradient(145deg,#c99a4a,#6d4a14)}
 .i1{background:var(--cur,#ffc880)}
-.i3{background:radial-gradient(circle,var(--cur,#ffc880) 0 38%,#0000 72%)}
-.i2{background:conic-gradient(#f44,#fd4,#4d6,#4df,#46f,#e4f,#f44)}
-.i5{background:linear-gradient(#ffc24d,#ff7a1a 55%,#c42a12)}
-.i6{background:radial-gradient(circle at 50% 62%,#fff3b8,#ff9a2e 45%,#0000 72%)}
-.i7{background:linear-gradient(150deg,#2fd6d9,#0a4fd1)}
-.i8{background:linear-gradient(150deg,#3dff9a,#1fb8a8 50%,#7b3fe4)}
-.i9{background:radial-gradient(circle,#ff7a1a,#b3160a 62%,#3a0500)}
-.i10{background:linear-gradient(#1b2080,#5a2a8c 65%,#9a4a8a)}
-.fx .wide{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:12px 14px;font-size:14px;text-align:left}
-.fx .wide i{width:64px;height:30px;border-radius:10px;margin:0;flex:none}
-.i12{background:radial-gradient(at 15% 20%,#ff5fa2,#0000 65%),radial-gradient(at 85% 20%,#5f8bff,#0000 65%),radial-gradient(at 15% 85%,#ffc24d,#0000 65%),radial-gradient(at 85% 85%,#3ddc97,#0000 65%),#333}
-.i13{background:linear-gradient(#16235e,#3b4aa0 35%,#e0705a 72%,#ffc46b)}
-#skyNow{margin:0 0 12px;color:var(--txt);font-size:13.5px;line-height:1.5}
-#skyNow span{color:var(--mut)}
+.i3{background:linear-gradient(145deg,#6b8aa8,#2f4358)}
+.i2{background:conic-gradient(#f44,#fb3,#3c6,#3bd,#46f,#d4f,#f44)}
+.i5{background:linear-gradient(#ffbd3d,#ff7014 55%,#b8230f)}
+.i6{background:linear-gradient(145deg,#ffb547,#c4540c)}
+.i7{background:linear-gradient(150deg,#27c3d1,#0a47bd)}
+.i8{background:linear-gradient(150deg,#2fd98a,#169e91 50%,#6a33cc)}
+.i9{background:linear-gradient(145deg,#d9480f,#611004)}
+.i10{background:linear-gradient(#171c72,#50267c 65%,#8d4180)}
 .i11{background:conic-gradient(#ffb3b3,#ffe0a3,#b8f5c8,#b3d4ff,#dcbcff,#ffb3b3)}
-.moon{display:inline-block;width:22px;height:22px;border-radius:50%;vertical-align:-4px;margin-right:9px;
- background:radial-gradient(circle at 33% 33%,#fff7de,#f1d28a 55%,#c49648);box-shadow:0 0 12px #ffd27a66}
-.fx button.sel{border-color:var(--acc);background:#2b2616}
-summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;color:var(--txt);font-weight:600}
+.i12{background:conic-gradient(from 40deg,#ff4f98,#4f7bff,#2bc98a,#ffae33,#ff4f98)}
+.i13{background:linear-gradient(#1d2d72,#4a5cb0 40%,#d96a55 76%,#f5b451)}
+/* music tiles take the playing cover's colours */
+.i14{background:linear-gradient(145deg,var(--c0,#7b5cff),var(--c1,#3a2a8c))}
+.i15{background:var(--art,linear-gradient(145deg,var(--c0,#ff5f8f),var(--c2,#7b3fe4))) center/cover}
+.i16{background:linear-gradient(145deg,var(--c2,#2ac3a2),var(--c3,#2358c9))}
+/* colour */
+.wheel{width:min(62vw,230px);aspect-ratio:1;position:relative;margin:2px auto 0;border-radius:50%;touch-action:none;
+ background:radial-gradient(circle closest-side,#fff,#fff0),conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red);transition:opacity .3s}
+.wheel.dim{opacity:.4}
+.knob{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px #000a;pointer-events:none}
+.hint{text-align:center;color:var(--mut);font-size:12.5px;margin:12px 0 0}
+.sw{display:grid;grid-template-columns:repeat(5,32px);gap:12px 18px;justify-content:center;margin-top:14px}
+.sw b{width:32px;height:32px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff2e;cursor:pointer;transition:transform .15s}
+/* settings */
+summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;font-weight:600}
 summary::-webkit-details-marker{display:none}
-summary:after{content:"›";color:var(--mut);transition:.2s}details[open] summary:after{transform:rotate(90deg)}
+summary .chev{margin-left:auto;color:var(--mut);transition:transform .2s}details[open] .chev{transform:rotate(180deg)}
 .set label{display:block;color:var(--mut);font-size:13px;margin:16px 0 0}
 select,input[type=text],input[type=password],.btn{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--tile);color:var(--txt);margin-top:6px}
 .btn{border:0;text-align:center;text-decoration:none;display:block}
-.pri{background:var(--acc);color:#2a1d00;font-weight:650}.warn{background:#4a1f22;color:#ffb4b4}
+.pri{background:var(--acc);color:#2a1d00;font-weight:650}.warn{background:#43202a;color:#ffb4bd}
 .row{display:flex;gap:8px}.row .btn{width:96px;flex:none}
-.mut{color:var(--mut);font-size:12.5px;margin:8px 0 0}
 .nrow{display:flex;justify-content:space-between;align-items:center;padding:6px 6px 6px 14px;background:var(--tile);border-radius:12px;margin-top:6px}
-.nrow button{border:0;background:none;color:#ffb4b4;font-size:14px;padding:8px 10px}
-#wst{margin:12px 0 0;line-height:1.6;font-size:14px}
-@media(min-width:760px){
- main{max-width:940px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px;align-items:start}
- header{grid-column:1/-1}
- .cw{grid-column:1;grid-row:2/span 3;position:sticky;top:16px;padding:28px}
- .cf,.cs,.cx{grid-column:2}
- .wheel{width:min(100%,360px)}
- .fx button:hover{background:#272c35}.sw b:hover{transform:scale(1.1)}
+.nrow button{border:0;background:none;color:#ffb4bd;font-size:14px;padding:8px 10px}
+#wst{margin:14px 0 0;line-height:1.6;font-size:14px}
+.credit{color:#5d6574;font-size:11.5px;text-align:center;margin:4px 0 0}.credit a{color:inherit}
+@media(hover:hover){.fx button:hover{background:var(--hover)}.fx button.sel:hover{background:#312b1b}.sw b:hover{transform:scale(1.12)}.mmodes button:not(.sel):hover{color:var(--txt)}#pwr:hover{filter:brightness(1.1)}}
+/* phones: one column, with the modes above the colour wheel */
+@media(max-width:819px){main{display:flex;flex-direction:column}.col{display:contents}header,.cm,.cs{order:0}.cf{order:1}.cw{order:2}.cx{order:3}.credit{order:4}}
+@media(min-width:820px){
+ main{max-width:960px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:16px;align-items:start}
+ header,.credit{grid-column:1/-1}
+ .mpic{width:136px;height:136px}#mtitle{font-size:21px}
+ .fx{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .fx.wide3{grid-template-columns:repeat(3,minmax(0,1fr))}.fx.wide2{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media(min-width:1180px){main{max-width:1180px;grid-template-columns:minmax(0,5fr) minmax(0,6fr)}.fx{grid-template-columns:repeat(4,1fr)}}
-</style></head><body><main>
+@media(min-width:1280px){main{max-width:1120px}.fx{grid-template-columns:repeat(6,minmax(0,1fr))}}
+</style></head><body>
+<!-- Icons: Solar (bold) by 480 Design, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+<symbol id="i-moon" viewBox="0 0 24 24"><path fill="currentColor" d="M12 22C17.5228 22 22 17.5228 22 12C22 11.5373 21.3065 11.4608 21.0672 11.8568C19.9289 13.7406 17.8615 15 15.5 15C11.9101 15 9 12.0899 9 8.5C9 6.13845 10.2594 4.07105 12.1432 2.93276C12.5392 2.69347 12.4627 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"/></symbol>
+<symbol id="i-power" viewBox="0 0 24 24"><path fill="currentColor" d="M12.75 2C12.75 1.58579 12.4142 1.25 12 1.25C11.5858 1.25 11.25 1.58579 11.25 2V6C11.25 6.41421 11.5858 6.75 12 6.75C12.4142 6.75 12.75 6.41421 12.75 6V2Z"/><path fill="currentColor" d="M8.7919 4.39692C9.17345 4.23571 9.35208 3.79571 9.19087 3.41416C9.02966 3.0326 8.58966 2.85398 8.2081 3.01519C4.70832 4.49386 2.25 7.95905 2.25 12.0001C2.25 17.3849 6.61522 21.7501 12 21.7501C17.3848 21.7501 21.75 17.3849 21.75 12.0001C21.75 7.95905 19.2917 4.49386 15.7919 3.01519C15.4103 2.85398 14.9703 3.0326 14.8091 3.41416C14.6479 3.79571 14.8265 4.23571 15.2081 4.39692C18.1722 5.64927 20.25 8.58293 20.25 12.0001C20.25 16.5565 16.5563 20.2501 12 20.2501C7.44365 20.2501 3.75 16.5565 3.75 12.0001C3.75 8.58293 5.82779 5.64927 8.7919 4.39692Z"/></symbol>
+<symbol id="i-music-note-2" viewBox="0 0 24 24"><path fill="currentColor" d="M13.75 2C13.75 1.58579 13.4142 1.25 13 1.25C12.5858 1.25 12.25 1.58579 12.25 2V14.5359C11.4003 13.7384 10.2572 13.25 9 13.25C6.37665 13.25 4.25 15.3766 4.25 18C4.25 20.6234 6.37665 22.75 9 22.75C11.6234 22.75 13.75 20.6234 13.75 18V6.243C14.9875 7.77225 16.8795 8.75 19 8.75C19.4142 8.75 19.75 8.41421 19.75 8C19.75 7.58579 19.4142 7.25 19 7.25C16.1005 7.25 13.75 4.8995 13.75 2Z"/></symbol>
+<symbol id="i-gallery" viewBox="0 0 24 24"><path fill="currentColor" d="M18 8C18 9.10457 17.1046 10 16 10C14.8954 10 14 9.10457 14 8C14 6.89543 14.8954 6 16 6C17.1046 6 18 6.89543 18 8Z"/><path fill="currentColor" fill-rule="evenodd" d="M11.9426 1.25H12.0574C14.3658 1.24999 16.1748 1.24998 17.5863 1.43975C19.031 1.63399 20.1711 2.03933 21.0659 2.93414C21.9607 3.82895 22.366 4.96897 22.5603 6.41371C22.75 7.82519 22.75 9.63423 22.75 11.9426V12.0309C22.75 13.9397 22.75 15.5023 22.6463 16.7745C22.5422 18.0531 22.3287 19.1214 21.8509 20.0087C21.6401 20.4001 21.3812 20.7506 21.0659 21.0659C20.1711 21.9607 19.031 22.366 17.5863 22.5603C16.1748 22.75 14.3658 22.75 12.0574 22.75H11.9426C9.63423 22.75 7.82519 22.75 6.41371 22.5603C4.96897 22.366 3.82895 21.9607 2.93414 21.0659C2.14086 20.2726 1.7312 19.2852 1.51335 18.0604C1.29935 16.8573 1.2602 15.3603 1.25207 13.5015C1.25 13.0287 1.25 12.5286 1.25 12.001V11.9426C1.24999 9.63424 1.24998 7.82519 1.43975 6.41371C1.63399 4.96897 2.03933 3.82895 2.93414 2.93414C3.82895 2.03933 4.96897 1.63399 6.41371 1.43975C7.82519 1.24998 9.63424 1.24999 11.9426 1.25ZM6.61358 2.92637C5.33517 3.09825 4.56445 3.42514 3.9948 3.9948C3.42514 4.56445 3.09825 5.33517 2.92637 6.61358C2.75159 7.91356 2.75 9.62178 2.75 12C2.75 12.2905 2.75 12.5715 2.75034 12.8435L3.75148 11.9675C4.66275 11.1702 6.03617 11.2159 6.89238 12.0721L11.1821 16.3618C11.8693 17.0491 12.9511 17.1428 13.7463 16.5839L14.0445 16.3744C15.1887 15.5702 16.7368 15.6634 17.7764 16.599L20.6068 19.1463C20.8917 18.548 21.0609 17.7618 21.1513 16.6527C21.2494 15.4482 21.25 13.9459 21.25 12C21.25 9.62178 21.2484 7.91356 21.0736 6.61358C20.9018 5.33517 20.5749 4.56445 20.0052 3.9948C19.4355 3.42514 18.6648 3.09825 17.3864 2.92637C16.0864 2.75159 14.3782 2.75 12 2.75C9.62178 2.75 7.91356 2.75159 6.61358 2.92637Z" clip-rule="evenodd"/></symbol>
+<symbol id="i-soundwave" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 3.25C12.4142 3.25 12.75 3.58579 12.75 4L12.75 20C12.75 20.4142 12.4142 20.75 12 20.75C11.5858 20.75 11.25 20.4142 11.25 20L11.25 4C11.25 3.58579 11.5858 3.25 12 3.25ZM8 6.25C8.41421 6.25 8.75 6.58579 8.75 7V17C8.75 17.4142 8.41421 17.75 8 17.75C7.58579 17.75 7.25 17.4142 7.25 17V7C7.25 6.58579 7.58579 6.25 8 6.25ZM16 6.25C16.4142 6.25 16.75 6.58579 16.75 7V17C16.75 17.4142 16.4142 17.75 16 17.75C15.5858 17.75 15.25 17.4142 15.25 17V7C15.25 6.58579 15.5858 6.25 16 6.25ZM4 10.25C4.41421 10.25 4.75 10.5858 4.75 11L4.75 13C4.75 13.4142 4.41421 13.75 4 13.75C3.58579 13.75 3.25 13.4142 3.25 13L3.25 11C3.25 10.5858 3.58579 10.25 4 10.25ZM20 10.25C20.4142 10.25 20.75 10.5858 20.75 11V13C20.75 13.4142 20.4142 13.75 20 13.75C19.5858 13.75 19.25 13.4142 19.25 13V11C19.25 10.5858 19.5858 10.25 20 10.25Z" clip-rule="evenodd"/></symbol>
+<symbol id="i-cloud-sun" viewBox="0 0 24 24"><path fill="currentColor" d="M16.2857 20C19.4416 20 22 17.4717 22 14.3529C22 11.8811 20.393 9.78024 18.1551 9.01498C17.8371 6.19371 15.4159 4 12.4762 4C9.32028 4 6.7619 6.52827 6.7619 9.64706C6.7619 10.3369 6.88706 10.9978 7.11616 11.6089C6.8475 11.5567 6.56983 11.5294 6.28571 11.5294C3.91878 11.5294 2 13.4256 2 15.7647C2 18.1038 3.91878 20 6.28571 20H16.2857Z"/><path fill="currentColor" d="M9.9395 2.9549C9.11445 2.35431 8.0986 2 7 2C4.23858 2 2 4.23858 2 7C2 8.45451 2.62107 9.76396 3.61248 10.6776C4.12743 10.4112 4.68736 10.2195 5.27727 10.1165C5.26708 9.9612 5.2619 9.80468 5.2619 9.64706C5.2619 6.57385 7.21349 3.96993 9.9395 2.9549Z"/></symbol>
+<symbol id="i-colour-tuning" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M3.17157 3.17157C2 4.34315 2 6.22876 2 10V14C2 17.7712 2 19.6569 3.17157 20.8284C4.34315 22 6.22876 22 10 22H14C17.7712 22 19.6569 22 20.8284 20.8284C22 19.6569 22 17.7712 22 14V10C22 6.22876 22 4.34315 20.8284 3.17157C19.6569 2 17.7712 2 14 2H10C6.22876 2 4.34315 2 3.17157 3.17157ZM7.91293 8.71701C8.09488 8.11506 8.40773 7.59322 8.74674 7.23356C9.10714 6.85119 9.39781 6.75 9.52267 6.75C9.82833 6.75 10.2387 6.92763 10.6131 7.76627C10.9917 8.61456 11.2501 9.99357 11.2501 12C11.2501 14.0988 11.515 15.7198 12.0173 16.8452C12.5239 17.9802 13.3522 18.75 14.4773 18.75C15.2014 18.75 15.8606 18.309 16.3448 17.7953C16.8504 17.2589 17.2769 16.5307 17.5229 15.717C17.6428 15.3205 17.4185 14.9019 17.022 14.7821C16.6255 14.6622 16.2069 14.8865 16.0871 15.283C15.9051 15.8849 15.5923 16.4068 15.2533 16.7664C14.8929 17.1488 14.6022 17.25 14.4773 17.25C14.1717 17.25 13.7613 17.0724 13.387 16.2338C13.0084 15.3855 12.7501 14.0065 12.7501 12C12.7501 9.9013 12.4851 8.28028 11.9828 7.15486C11.4761 6.01978 10.6478 5.25 9.52267 5.25C8.79862 5.25 8.13942 5.69098 7.6552 6.2047C7.14958 6.74112 6.72305 7.46928 6.47709 8.28299C6.35724 8.67949 6.58151 9.09807 6.978 9.21792C7.3745 9.33777 7.79308 9.1135 7.91293 8.71701ZM6 11.25C5.58579 11.25 5.25 11.5858 5.25 12C5.25 12.4142 5.58579 12.75 6 12.75H9.5C9.91421 12.75 10.25 12.4142 10.25 12C10.25 11.5858 9.91421 11.25 9.5 11.25H6ZM14.5 11.25C14.0858 11.25 13.75 11.5858 13.75 12C13.75 12.4142 14.0858 12.75 14.5 12.75H18C18.4142 12.75 18.75 12.4142 18.75 12C18.75 11.5858 18.4142 11.25 18 11.25H14.5Z" clip-rule="evenodd"/></symbol>
+<symbol id="i-moon-stars" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2C12.4626 2 12.5392 2.69313 12.1436 2.93262C10.2598 4.07091 9 6.13845 9 8.5C9 12.0899 11.9101 15 15.5 15C17.8615 15 19.9291 13.7402 21.0674 11.8564C21.3069 11.4608 22 11.5374 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2Z"/><path fill="currentColor" d="M15.1328 8.12988C15.2938 7.7203 15.8713 7.7203 16.0322 8.12988L16.1895 8.5293C16.2386 8.65424 16.3374 8.75344 16.4619 8.80273L16.8594 8.95996C17.2675 9.1215 17.2675 9.70077 16.8594 9.8623L16.4619 10.0205C16.3374 10.0698 16.2386 10.1689 16.1895 10.2939L16.0322 10.6924C15.8713 11.102 15.2938 11.102 15.1328 10.6924L14.9766 10.2939C14.9275 10.169 14.8286 10.0699 14.7041 10.0205L14.3057 9.8623C13.8982 9.70057 13.8981 9.12164 14.3057 8.95996L14.7041 8.80273C14.8286 8.75343 14.9274 8.65427 14.9766 8.5293L15.1328 8.12988Z"/><path fill="currentColor" d="M19.001 2.30762C19.1619 1.89803 19.7394 1.89803 19.9004 2.30762L20.3301 3.40234C20.3792 3.52734 20.478 3.62644 20.6025 3.67578L21.6943 4.10742C22.1021 4.26904 22.1021 4.84908 21.6943 5.01074L20.6025 5.44238C20.478 5.49171 20.3792 5.5908 20.3301 5.71582L19.9004 6.81152C19.7394 7.22078 19.1622 7.22059 19.001 6.81152L18.5703 5.71582C18.5212 5.59077 18.4224 5.4917 18.2979 5.44238L17.207 5.01074C16.799 4.8492 16.799 4.26896 17.207 4.10742L18.2979 3.67578C18.4224 3.62646 18.5212 3.52738 18.5703 3.40234L19.001 2.30762Z"/></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M10 6V18C10 19.4001 10 20.1002 9.72752 20.635C9.48783 21.1054 9.10538 21.4878 8.63498 21.7275C8.1002 22 7.40013 22 6 22C4.59987 22 3.8998 22 3.36502 21.7275C2.89462 21.4878 2.51217 21.1054 2.27248 20.635C2 20.1002 2 19.4001 2 18V6C2 4.59987 2 3.8998 2.27248 3.36502C2.51217 2.89462 2.89462 2.51217 3.36502 2.27248C3.8998 2 4.59987 2 6 2C7.40013 2 8.1002 2 8.63498 2.27248C9.10538 2.51217 9.48783 2.89462 9.72752 3.36502C10 3.8998 10 4.59987 10 6ZM7 19.75C7.41421 19.75 7.75 19.4142 7.75 19C7.75 18.5858 7.41421 18.25 7 18.25H5C4.58579 18.25 4.25 18.5858 4.25 19C4.25 19.4142 4.58579 19.75 5 19.75H7Z" clip-rule="evenodd"/><path fill="currentColor" d="M19.0599 10.6144L13.2219 16.704C12.492 17.4653 12.1271 17.8459 11.8135 17.7199C11.5 17.5939 11.5 17.0666 11.5 16.0119L11.5 7.7738C11.5012 7.11381 11.7633 6.48107 12.2291 6.01357L13.2839 4.95882L13.7141 4.62987C14.7183 3.86212 15.2204 3.47825 15.7673 3.3603C16.2175 3.26322 16.6857 3.29236 17.1204 3.4445C17.6484 3.62934 18.099 4.0725 19.0003 4.95883C19.9999 5.95839 20.4997 6.45818 20.685 7.03056C20.843 7.51871 20.847 8.04366 20.6964 8.53417C20.5199 9.10931 20.0332 9.61101 19.0599 10.6144Z"/><path fill="currentColor" d="M12.7897 22H17.8994C19.2995 22 19.9996 22 20.5344 21.7275C21.0048 21.4878 21.3872 21.1054 21.6269 20.635C21.8994 20.1002 21.8994 19.4001 21.8994 18C21.8994 16.5999 21.8994 15.8998 21.6269 15.365C21.3872 14.8946 21.0048 14.5122 20.5344 14.2725C19.9996 14 19.2995 14 17.8994 14H17.6797L11.878 19.798C11.636 20.0399 11.5 20.3391 11.5 20.6813C11.5 21.3936 12.0774 22 12.7897 22Z"/></symbol>
+<symbol id="i-palette-2" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M10.8468 21.9342C5.86713 21.3624 2 17.1328 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.1565 18.7173 16.7325 15.9135 16.3703C14.2964 16.1614 12.8386 15.9731 12.2619 16.888C11.8674 17.5136 12.2938 18.2938 12.8168 18.8168C13.4703 19.4703 13.4703 20.5297 12.8168 21.1832C12.2938 21.7062 11.5816 22.0186 10.8468 21.9342ZM11.085 6.99976C11.085 7.82818 10.4134 8.49976 9.585 8.49976C8.75658 8.49976 8.085 7.82818 8.085 6.99976C8.085 6.17133 8.75658 5.49976 9.585 5.49976C10.4134 5.49976 11.085 6.17133 11.085 6.99976ZM6.5 13C7.32843 13 8 12.3284 8 11.5C8 10.6716 7.32843 9.99998 6.5 9.99998C5.67157 9.99998 5 10.6716 5 11.5C5 12.3284 5.67157 13 6.5 13ZM17.5 13C18.3284 13 19 12.3284 19 11.5C19 10.6716 18.3284 9.99998 17.5 9.99998C16.6716 9.99998 16 10.6716 16 11.5C16 12.3284 16.6716 13 17.5 13ZM14.5 8.49998C15.3284 8.49998 16 7.82841 16 6.99998C16 6.17156 15.3284 5.49998 14.5 5.49998C13.6716 5.49998 13 6.17156 13 6.99998C13 7.82841 13.6716 8.49998 14.5 8.49998Z" clip-rule="evenodd"/></symbol>
+<symbol id="i-wind" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M6.25 5.5C6.25 3.70508 7.70507 2.25 9.5 2.25C11.2949 2.25 12.75 3.70507 12.75 5.5C12.75 7.29493 11.2949 8.75 9.5 8.75H3C2.58579 8.75 2.25 8.41421 2.25 8C2.25 7.58579 2.58579 7.25 3 7.25H9.5C10.4665 7.25 11.25 6.4665 11.25 5.5C11.25 4.5335 10.4665 3.75 9.5 3.75C8.5335 3.75 7.75 4.5335 7.75 5.5V5.85714C7.75 6.27136 7.41421 6.60714 7 6.60714C6.58579 6.60714 6.25 6.27136 6.25 5.85714V5.5ZM14.25 7.5C14.25 5.15279 16.1528 3.25 18.5 3.25C20.8472 3.25 22.75 5.15279 22.75 7.5C22.75 9.84721 20.8472 11.75 18.5 11.75H2C1.58579 11.75 1.25 11.4142 1.25 11C1.25 10.5858 1.58579 10.25 2 10.25H18.5C20.0188 10.25 21.25 9.01878 21.25 7.5C21.25 5.98122 20.0188 4.75 18.5 4.75C16.9812 4.75 15.75 5.98122 15.75 7.5V8C15.75 8.41421 15.4142 8.75 15 8.75C14.5858 8.75 14.25 8.41421 14.25 8V7.5ZM3.25 14C3.25 13.5858 3.58579 13.25 4 13.25H18.5C20.8472 13.25 22.75 15.1528 22.75 17.5C22.75 19.8472 20.8472 21.75 18.5 21.75C16.1528 21.75 14.25 19.8472 14.25 17.5V17C14.25 16.5858 14.5858 16.25 15 16.25C15.4142 16.25 15.75 16.5858 15.75 17V17.5C15.75 19.0188 16.9812 20.25 18.5 20.25C20.0188 20.25 21.25 19.0188 21.25 17.5C21.25 15.9812 20.0188 14.75 18.5 14.75H4C3.58579 14.75 3.25 14.4142 3.25 14Z" clip-rule="evenodd"/></symbol>
+<symbol id="i-fire" viewBox="0 0 24 24"><path fill="currentColor" d="M12.8324 21.8013C15.9583 21.1747 20 18.926 20 13.1112C20 7.8196 16.1267 4.29593 13.3415 2.67685C12.7235 2.31757 12 2.79006 12 3.50492V5.3334C12 6.77526 11.3938 9.40711 9.70932 10.5018C8.84932 11.0607 7.92052 10.2242 7.816 9.20388L7.73017 8.36604C7.6304 7.39203 6.63841 6.80075 5.85996 7.3946C4.46147 8.46144 3 10.3296 3 13.1112C3 20.2223 8.28889 22.0001 10.9333 22.0001C11.0871 22.0001 11.2488 21.9955 11.4171 21.9858C10.1113 21.8742 8 21.064 8 18.4442C8 16.3949 9.49507 15.0085 10.631 14.3346C10.9365 14.1533 11.2941 14.3887 11.2941 14.7439V15.3331C11.2941 15.784 11.4685 16.4889 11.8836 16.9714C12.3534 17.5174 13.0429 16.9454 13.0985 16.2273C13.1161 16.0008 13.3439 15.8564 13.5401 15.9711C14.1814 16.3459 15 17.1465 15 18.4442C15 20.4922 13.871 21.4343 12.8324 21.8013Z"/></symbol>
+<symbol id="i-sunset" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M4.25 19C4.25 18.5858 4.58579 18.25 5 18.25H19C19.4142 18.25 19.75 18.5858 19.75 19C19.75 19.4142 19.4142 19.75 19 19.75H5C4.58579 19.75 4.25 19.4142 4.25 19ZM7.25 22C7.25 21.5858 7.58579 21.25 8 21.25H16C16.4142 21.25 16.75 21.5858 16.75 22C16.75 22.4142 16.4142 22.75 16 22.75H8C7.58579 22.75 7.25 22.4142 7.25 22Z" clip-rule="evenodd"/><path fill="currentColor" fill-rule="evenodd" d="M12 1.25C12.4142 1.25 12.75 1.58579 12.75 2V3C12.75 3.41421 12.4142 3.75 12 3.75C11.5858 3.75 11.25 3.41421 11.25 3V2C11.25 1.58579 11.5858 1.25 12 1.25ZM4.39861 4.39861C4.6915 4.10572 5.16638 4.10572 5.45927 4.39861L5.85211 4.79145C6.145 5.08434 6.145 5.55921 5.85211 5.85211C5.55921 6.145 5.08434 6.145 4.79145 5.85211L4.39861 5.45927C4.10572 5.16638 4.10572 4.6915 4.39861 4.39861ZM19.6011 4.39887C19.894 4.69176 19.894 5.16664 19.6011 5.45953L19.2083 5.85237C18.9154 6.14526 18.4405 6.14526 18.1476 5.85237C17.8547 5.55947 17.8547 5.0846 18.1476 4.79171L18.5405 4.39887C18.8334 4.10598 19.3082 4.10598 19.6011 4.39887ZM1.25 12C1.25 11.5858 1.58579 11.25 2 11.25H3C3.41421 11.25 3.75 11.5858 3.75 12C3.75 12.4142 3.41421 12.75 3 12.75H2C1.58579 12.75 1.25 12.4142 1.25 12ZM20.25 12C20.25 11.5858 20.5858 11.25 21 11.25H22C22.4142 11.25 22.75 11.5858 22.75 12C22.75 12.4142 22.4142 12.75 22 12.75H21C20.5858 12.75 20.25 12.4142 20.25 12Z" clip-rule="evenodd"/><path fill="currentColor" d="M5.25 12C5.25 13.1778 5.5521 14.2858 6.08267 15.25H2C1.58579 15.25 1.25 15.5858 1.25 16C1.25 16.4142 1.58579 16.75 2 16.75H22C22.4142 16.75 22.75 16.4142 22.75 16C22.75 15.5858 22.4142 15.25 22 15.25H17.9173C18.4479 14.2858 18.75 13.1778 18.75 12C18.75 8.52558 16.125 5.66428 12.75 5.2912V10.1892L13.4697 9.46956C13.7626 9.17666 14.2374 9.17666 14.5303 9.46956C14.8232 9.76245 14.8232 10.2373 14.5303 10.5302L12.5303 12.5302C12.2374 12.8231 11.7626 12.8231 11.4697 12.5302L9.46967 10.5302C9.17678 10.2373 9.17678 9.76245 9.46967 9.46956C9.76256 9.17666 10.2374 9.17666 10.5303 9.46956L11.25 10.1892V5.2912C7.87504 5.66428 5.25 8.52558 5.25 12Z"/></symbol>
+<symbol id="i-flame" viewBox="0 0 24 24"><path fill="currentColor" d="M20 15.0002C20 19.2547 17.3819 21.1216 15.3588 21.7512C14.9274 21.8854 14.6438 21.3825 14.9019 21.0116C15.7823 19.7464 16.8 17.8161 16.8 16.0002C16.8 14.0496 15.1559 11.7467 13.8721 10.3263C13.5786 10.0016 13.0667 10.2164 13.0507 10.6539C12.9976 12.1031 12.7689 14.042 11.7828 15.5616C11.6241 15.8062 11.2872 15.8264 11.1063 15.5977C10.7982 15.208 10.4901 14.7267 10.182 14.3464C10.016 14.1416 9.71604 14.1388 9.52461 14.32C8.77825 15.0267 7.73333 16.1288 7.73333 17.5002C7.73333 18.4301 8.0936 19.405 8.50007 20.1893C8.72368 20.6208 8.32607 21.1402 7.89573 20.9144C6.11307 19.9789 4 18.0838 4 15.0002C4 11.8538 8.31029 7.49503 9.95605 3.37712C10.2157 2.72733 11.0161 2.42199 11.5727 2.84603C14.9439 5.41409 20 10.3783 20 15.0002Z"/></symbol>
+<symbol id="i-magic-wand-3" viewBox="0 0 24 24"><path fill="currentColor" d="M3.84453 3.84453C2.71849 4.97056 2.71849 6.79623 3.84453 7.92226L5.43227 9.51C5.44419 9.49622 5.45669 9.48276 5.46978 9.46967L9.46978 5.46967C9.48284 5.45662 9.49625 5.44415 9.50999 5.43226L7.92226 3.84453C6.79623 2.71849 4.97056 2.71849 3.84453 3.84453Z"/><path fill="currentColor" d="M10.5679 6.49012C10.556 6.50386 10.5435 6.51728 10.5304 6.53033L6.53044 10.5303C6.51735 10.5434 6.5039 10.5559 6.49011 10.5678L16.0777 20.1555C17.2038 21.2815 19.0294 21.2815 20.1555 20.1555C21.2815 19.0294 21.2815 17.2038 20.1555 16.0777L10.5679 6.49012Z"/><path fill="currentColor" d="M16.1 2.30719C16.261 1.8976 16.8385 1.8976 16.9994 2.30719L17.4298 3.40247C17.479 3.52752 17.5776 3.62651 17.7022 3.67583L18.7934 4.1078C19.2015 4.26934 19.2015 4.849 18.7934 5.01054L17.7022 5.44252C17.5776 5.49184 17.479 5.59082 17.4298 5.71587L16.9995 6.81115C16.8385 7.22074 16.261 7.22074 16.1 6.81116L15.6697 5.71587C15.6205 5.59082 15.5219 5.49184 15.3973 5.44252L14.3061 5.01054C13.898 4.849 13.898 4.26934 14.3061 4.1078L15.3973 3.67583C15.5219 3.62651 15.6205 3.52752 15.6697 3.40247L16.1 2.30719Z"/><path fill="currentColor" d="M19.9672 9.12945C20.1281 8.71987 20.7057 8.71987 20.8666 9.12945L21.0235 9.5288C21.0727 9.65385 21.1713 9.75284 21.2959 9.80215L21.6937 9.95965C22.1018 10.1212 22.1018 10.7009 21.6937 10.8624L21.2959 11.0199C21.1713 11.0692 21.0727 11.1682 21.0235 11.2932L20.8666 11.6926C20.7057 12.1022 20.1281 12.1022 19.9672 11.6926L19.8103 11.2932C19.7611 11.1682 19.6625 11.0692 19.5379 11.0199L19.14 10.8624C18.732 10.7009 18.732 10.1212 19.14 9.95965L19.5379 9.80215C19.6625 9.75284 19.7611 9.65385 19.8103 9.5288L19.9672 9.12945Z"/><path fill="currentColor" d="M5.1332 15.3072C5.29414 14.8976 5.87167 14.8976 6.03261 15.3072L6.18953 15.7065C6.23867 15.8316 6.33729 15.9306 6.46188 15.9799L6.85975 16.1374C7.26783 16.2989 7.26783 16.8786 6.85975 17.0401L6.46188 17.1976C6.33729 17.2469 6.23867 17.3459 6.18953 17.471L6.03261 17.8703C5.87167 18.2799 5.29414 18.2799 5.1332 17.8703L4.97628 17.471C4.92714 17.3459 4.82852 17.2469 4.70393 17.1976L4.30606 17.0401C3.89798 16.8786 3.89798 16.2989 4.30606 16.1374L4.70393 15.9799C4.82852 15.9306 4.92714 15.8316 4.97628 15.7065L5.1332 15.3072Z"/></symbol>
+<symbol id="i-waterdrops" viewBox="0 0 24 24"><path fill="currentColor" d="M10 17.8333C10 20.1345 8.20914 22 6 22C3.79086 22 2 20.1345 2 17.8333C2 16.3935 3.56593 14.4718 4.73823 13.2349C5.43222 12.5026 6.56778 12.5026 7.26177 13.2349C8.43407 14.4718 10 16.3935 10 17.8333Z"/><path fill="currentColor" d="M22 17.8333C22 20.1345 20.2091 22 18 22C15.7909 22 14 20.1345 14 17.8333C14 16.3935 15.5659 14.4718 16.7382 13.2349C17.4322 12.5026 18.5678 12.5026 19.2618 13.2349C20.4341 14.4718 22 16.3935 22 17.8333Z"/><path fill="currentColor" d="M16 7.83331C16 10.1345 14.2091 12 12 12C9.79086 12 8 10.1345 8 7.83331C8 6.39349 9.56593 4.47177 10.7382 3.23485C11.4322 2.50261 12.5678 2.50261 13.2618 3.23485C14.4341 4.47177 16 6.39349 16 7.83331Z"/></symbol>
+<symbol id="i-star-shine" viewBox="0 0 24 24"><path fill="currentColor" d="M12 19.25C12.4142 19.25 12.75 19.5858 12.75 20V22C12.75 22.4142 12.4142 22.75 12 22.75C11.5858 22.75 11.25 22.4142 11.25 22V20C11.25 19.5858 11.5858 19.25 12 19.25Z"/><path fill="currentColor" d="M5.8125 17.127C6.10539 16.8341 6.58015 16.8341 6.87305 17.127C7.16594 17.4198 7.16594 17.8946 6.87305 18.1875L6.53027 18.5303C6.23737 18.8231 5.76259 18.8231 5.46973 18.5303C5.17687 18.2374 5.17693 17.7626 5.46973 17.4697L5.8125 17.127Z"/><path fill="currentColor" d="M17.127 17.127C17.4199 16.8342 17.8946 16.8341 18.1875 17.127L18.5303 17.4697C18.8231 17.7626 18.823 18.2374 18.5303 18.5303C18.2374 18.8232 17.7626 18.8232 17.4697 18.5303L17.127 18.1875C16.8341 17.8946 16.8341 17.4198 17.127 17.127Z"/><path fill="currentColor" d="M12 7C12.4734 7 12.7905 7.56798 13.4238 8.7041L13.5869 8.99805C13.7668 9.32066 13.8569 9.48235 13.9971 9.58887C14.1374 9.69538 14.3126 9.73538 14.6621 9.81445L14.9805 9.88574C16.21 10.1639 16.8252 10.3032 16.9717 10.7734C17.118 11.2439 16.6986 11.7346 15.8604 12.7148L15.6426 12.9688C15.4047 13.247 15.286 13.3865 15.2324 13.5586C15.1788 13.7309 15.1964 13.9173 15.2324 14.2891L15.2656 14.627C15.3924 15.935 15.4553 16.5891 15.0723 16.8799C14.6893 17.1706 14.1134 16.9062 12.9619 16.376L12.6641 16.2383C12.337 16.0877 12.1734 16.0127 12 16.0127C11.8266 16.0127 11.663 16.0877 11.3359 16.2383L11.0381 16.376C9.88659 16.9062 9.31075 17.1706 8.92773 16.8799C8.54473 16.5891 8.60762 15.935 8.73438 14.627L8.76758 14.2891C8.8036 13.9173 8.82117 13.7309 8.76758 13.5586C8.71395 13.3865 8.59534 13.247 8.35742 12.9688L8.13965 12.7148C7.30138 11.7346 6.88204 11.2439 7.02832 10.7734C7.17477 10.3032 7.79005 10.1639 9.01953 9.88574L9.33789 9.81445C9.68737 9.73538 9.86262 9.69538 10.0029 9.58887C10.1431 9.48235 10.2332 9.32066 10.4131 8.99805L10.5762 8.7041C11.2095 7.56798 11.5266 7 12 7Z"/><path fill="currentColor" d="M4 11.25C4.41421 11.25 4.75 11.5858 4.75 12C4.75 12.4142 4.41421 12.75 4 12.75H2C1.58579 12.75 1.25 12.4142 1.25 12C1.25 11.5858 1.58579 11.25 2 11.25H4Z"/><path fill="currentColor" d="M22 11.25C22.4142 11.25 22.75 11.5858 22.75 12C22.75 12.4142 22.4142 12.75 22 12.75H20C19.5858 12.75 19.25 12.4142 19.25 12C19.25 11.5858 19.5858 11.25 20 11.25H22Z"/><path fill="currentColor" d="M5.46973 5.46973C5.76262 5.17683 6.23738 5.17683 6.53027 5.46973L6.87402 5.8125C7.16692 6.10539 7.16692 6.58113 6.87402 6.87402C6.58113 7.16692 6.10539 7.16692 5.8125 6.87402L5.46973 6.53027C5.17683 6.23738 5.17683 5.76262 5.46973 5.46973Z"/><path fill="currentColor" d="M17.4697 5.46973C17.7626 5.17683 18.2374 5.17683 18.5303 5.46973C18.8232 5.76262 18.8232 6.23738 18.5303 6.53027L18.1875 6.87305C17.8946 7.16594 17.4198 7.16594 17.127 6.87305C16.8341 6.58015 16.8341 6.10539 17.127 5.8125L17.4697 5.46973Z"/><path fill="currentColor" d="M12 1.25C12.4142 1.25 12.75 1.58579 12.75 2V4C12.75 4.41421 12.4142 4.75 12 4.75C11.5858 4.75 11.25 4.41421 11.25 4V2C11.25 1.58579 11.5858 1.25 12 1.25Z"/></symbol>
+<symbol id="i-moon-fog" viewBox="0 0 24 24"><path fill="currentColor" d="M16 21.25C16.4142 21.25 16.75 21.5858 16.75 22C16.75 22.4142 16.4142 22.75 16 22.75H8C7.58579 22.75 7.25 22.4142 7.25 22C7.25 21.5858 7.58579 21.25 8 21.25H16Z"/><path fill="currentColor" d="M19 18.25C19.4142 18.25 19.75 18.5858 19.75 19C19.75 19.4142 19.4142 19.75 19 19.75H5C4.58579 19.75 4.25 19.4142 4.25 19C4.25 18.5858 4.58579 18.25 5 18.25H19Z"/><path fill="currentColor" d="M12 2C12.4626 2 12.5392 2.69313 12.1436 2.93262C10.2598 4.07091 9 6.13845 9 8.5C9 12.0899 11.9101 15 15.5 15C17.8615 15 19.9291 13.7402 21.0674 11.8564C21.3069 11.4608 22 11.5374 22 12C22 13.1377 21.8099 14.231 21.46 15.25H22C22.4142 15.25 22.75 15.5858 22.75 16C22.75 16.4142 22.4142 16.75 22 16.75H2C1.58579 16.75 1.25 16.4142 1.25 16C1.25 15.5858 1.58579 15.25 2 15.25H2.54004C2.19005 14.231 2 13.1377 2 12C2 6.47715 6.47715 2 12 2Z"/><path fill="currentColor" d="M15.1328 8.12988C15.2938 7.7203 15.8713 7.7203 16.0322 8.12988L16.1895 8.5293C16.2386 8.65424 16.3374 8.75344 16.4619 8.80273L16.8594 8.95996C17.2675 9.1215 17.2675 9.70077 16.8594 9.8623L16.4619 10.0205C16.3374 10.0698 16.2386 10.1689 16.1895 10.2939L16.0322 10.6924C15.8713 11.102 15.2938 11.102 15.1328 10.6924L14.9766 10.2939C14.9275 10.169 14.8286 10.0699 14.7041 10.0205L14.3057 9.8623C13.8982 9.70057 13.8981 9.12164 14.3057 8.95996L14.7041 8.80273C14.8286 8.75343 14.9274 8.65427 14.9766 8.5293L15.1328 8.12988Z"/><path fill="currentColor" d="M19.001 2.30762C19.1619 1.89803 19.7394 1.89803 19.9004 2.30762L20.3301 3.40234C20.3792 3.52734 20.478 3.62644 20.6025 3.67578L21.6943 4.10742C22.1021 4.26904 22.1021 4.84908 21.6943 5.01074L20.6025 5.44238C20.478 5.49171 20.3792 5.5908 20.3301 5.71582L19.9004 6.81152C19.7394 7.22078 19.1622 7.22059 19.001 6.81152L18.5703 5.71582C18.5212 5.59077 18.4224 5.4917 18.2979 5.44238L17.207 5.01074C16.799 4.8492 16.799 4.26896 17.207 4.10742L18.2979 3.67578C18.4224 3.62646 18.5212 3.52738 18.5703 3.40234L19.001 2.30762Z"/></symbol>
+<symbol id="i-sun-2" viewBox="0 0 24 24"><path fill="currentColor" d="M17 12C17 14.7614 14.7614 17 12 17C9.23858 17 7 14.7614 7 12C7 9.23858 9.23858 7 12 7C14.7614 7 17 9.23858 17 12Z"/><path fill="currentColor" fill-rule="evenodd" d="M12 1.25C12.4142 1.25 12.75 1.58579 12.75 2V4C12.75 4.41421 12.4142 4.75 12 4.75C11.5858 4.75 11.25 4.41421 11.25 4V2C11.25 1.58579 11.5858 1.25 12 1.25ZM3.66865 3.71609C3.94815 3.41039 4.42255 3.38915 4.72825 3.66865L6.95026 5.70024C7.25596 5.97974 7.2772 6.45413 6.9977 6.75983C6.7182 7.06553 6.2438 7.08677 5.9381 6.80727L3.71609 4.77569C3.41039 4.49619 3.38915 4.02179 3.66865 3.71609ZM20.3314 3.71609C20.6109 4.02179 20.5896 4.49619 20.2839 4.77569L18.0619 6.80727C17.7562 7.08677 17.2818 7.06553 17.0023 6.75983C16.7228 6.45413 16.744 5.97974 17.0497 5.70024L19.2718 3.66865C19.5775 3.38915 20.0518 3.41039 20.3314 3.71609ZM1.25 12C1.25 11.5858 1.58579 11.25 2 11.25H4C4.41421 11.25 4.75 11.5858 4.75 12C4.75 12.4142 4.41421 12.75 4 12.75H2C1.58579 12.75 1.25 12.4142 1.25 12ZM19.25 12C19.25 11.5858 19.5858 11.25 20 11.25H22C22.4142 11.25 22.75 11.5858 22.75 12C22.75 12.4142 22.4142 12.75 22 12.75H20C19.5858 12.75 19.25 12.4142 19.25 12ZM17.0255 17.0252C17.3184 16.7323 17.7933 16.7323 18.0862 17.0252L20.3082 19.2475C20.6011 19.5404 20.601 20.0153 20.3081 20.3082C20.0152 20.6011 19.5403 20.601 19.2475 20.3081L17.0255 18.0858C16.7326 17.7929 16.7326 17.3181 17.0255 17.0252ZM6.97467 17.0253C7.26756 17.3182 7.26756 17.7931 6.97467 18.086L4.75244 20.3082C4.45955 20.6011 3.98468 20.6011 3.69178 20.3082C3.39889 20.0153 3.39889 19.5404 3.69178 19.2476L5.91401 17.0253C6.2069 16.7324 6.68177 16.7324 6.97467 17.0253ZM12 19.25C12.4142 19.25 12.75 19.5858 12.75 20V22C12.75 22.4142 12.4142 22.75 12 22.75C11.5858 22.75 11.25 22.4142 11.25 22V20C11.25 19.5858 11.5858 19.25 12 19.25Z" clip-rule="evenodd"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M14.2788 2.15224C13.9085 2 13.439 2 12.5 2C11.561 2 11.0915 2 10.7212 2.15224C10.2274 2.35523 9.83509 2.74458 9.63056 3.23463C9.53719 3.45834 9.50065 3.7185 9.48635 4.09799C9.46534 4.65568 9.17716 5.17189 8.69017 5.45093C8.20318 5.72996 7.60864 5.71954 7.11149 5.45876C6.77318 5.2813 6.52789 5.18262 6.28599 5.15102C5.75609 5.08178 5.22018 5.22429 4.79616 5.5472C4.47814 5.78938 4.24339 6.1929 3.7739 6.99993C3.30441 7.80697 3.06967 8.21048 3.01735 8.60491C2.94758 9.1308 3.09118 9.66266 3.41655 10.0835C3.56506 10.2756 3.77377 10.437 4.0977 10.639C4.57391 10.936 4.88032 11.4419 4.88029 12C4.88026 12.5581 4.57386 13.0639 4.0977 13.3608C3.77372 13.5629 3.56497 13.7244 3.41645 13.9165C3.09108 14.3373 2.94749 14.8691 3.01725 15.395C3.06957 15.7894 3.30432 16.193 3.7738 17C4.24329 17.807 4.47804 18.2106 4.79606 18.4527C5.22008 18.7756 5.75599 18.9181 6.28589 18.8489C6.52778 18.8173 6.77305 18.7186 7.11133 18.5412C7.60852 18.2804 8.2031 18.27 8.69012 18.549C9.17714 18.8281 9.46533 19.3443 9.48635 19.9021C9.50065 20.2815 9.53719 20.5417 9.63056 20.7654C9.83509 21.2554 10.2274 21.6448 10.7212 21.8478C11.0915 22 11.561 22 12.5 22C13.439 22 13.9085 22 14.2788 21.8478C14.7726 21.6448 15.1649 21.2554 15.3694 20.7654C15.4628 20.5417 15.4994 20.2815 15.5137 19.902C15.5347 19.3443 15.8228 18.8281 16.3098 18.549C16.7968 18.2699 17.3914 18.2804 17.8886 18.5412C18.2269 18.7186 18.4721 18.8172 18.714 18.8488C19.2439 18.9181 19.7798 18.7756 20.2038 18.4527C20.5219 18.2105 20.7566 17.807 21.2261 16.9999C21.6956 16.1929 21.9303 15.7894 21.9827 15.395C22.0524 14.8691 21.9088 14.3372 21.5835 13.9164C21.4349 13.7243 21.2262 13.5628 20.9022 13.3608C20.4261 13.0639 20.1197 12.558 20.1197 11.9999C20.1197 11.4418 20.4261 10.9361 20.9022 10.6392C21.2263 10.4371 21.435 10.2757 21.5836 10.0835C21.9089 9.66273 22.0525 9.13087 21.9828 8.60497C21.9304 8.21055 21.6957 7.80703 21.2262 7C20.7567 6.19297 20.522 5.78945 20.2039 5.54727C19.7799 5.22436 19.244 5.08185 18.7141 5.15109C18.4722 5.18269 18.2269 5.28136 17.8887 5.4588C17.3915 5.71959 16.7969 5.73002 16.3099 5.45096C15.8229 5.17191 15.5347 4.65566 15.5136 4.09794C15.4993 3.71848 15.4628 3.45833 15.3694 3.23463C15.1649 2.74458 14.7726 2.35523 14.2788 2.15224ZM12.5 15C14.1695 15 15.5228 13.6569 15.5228 12C15.5228 10.3431 14.1695 9 12.5 9C10.8305 9 9.47716 10.3431 9.47716 12C9.47716 13.6569 10.8305 15 12.5 15Z" clip-rule="evenodd"/></symbol>
+<symbol id="i-alt-arrow-down" viewBox="0 0 24 24"><path fill="currentColor" d="M12.3704 15.8351L18.8001 9.20467C19.2013 8.79094 18.9581 8 18.4297 8H5.5703C5.04189 8 4.79869 8.79094 5.1999 9.20467L11.6296 15.8351C11.8427 16.0549 12.1573 16.0549 12.3704 15.8351Z"/></symbol>
+</svg>
+<main>
 
 <header>
- <div class="grow"><h1><i class="moon"></i>MoonPixel</h1><div id="net"><i></i><span>Connecting…</span></div></div>
- <button id="pwr" aria-label="Power" onclick="send({on:S.on?0:1})"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button>
+ <div class="logo"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg></div>
+ <div class="grow"><h1>MoonPixel</h1><div id="net"><i></i><span>Connecting…</span></div></div>
+ <button id="pwr" aria-label="Power" onclick="send({on:S.on?0:1})"><svg class="ic" aria-hidden="true"><use href="#i-power"/></svg></button>
 </header>
 
+<div class="col">
+<div class="card cm"><div class="mbg"></div>
+ <div class="mrow"><div class="mpic"><svg class="ic" aria-hidden="true"><use href="#i-music-note-2"/></svg><img id="mart" alt="" hidden></div>
+  <div class="minfo"><div id="mtitle">Music</div><div id="martist"></div><div id="msrc"></div></div></div>
+ <div id="mprog" style="display:none"><div class="mbar"><i id="mfill"></i></div><div class="mtime"><span id="mpos">0:00</span><span id="mdur">0:00</span></div></div>
+ <div id="msw"></div>
+ <p class="mut" id="mstat">Checking the music server…</p>
+ <div class="mmodes"><button id="mm14" onclick="send({mode:14,on:1})"><svg class="ic" aria-hidden="true"><use href="#i-music-note-2"/></svg>Steady</button><button id="mm15" onclick="send({mode:15,on:1})"><svg class="ic" aria-hidden="true"><use href="#i-gallery"/></svg>Cover</button><button id="mm16" onclick="send({mode:16,on:1})"><svg class="ic" aria-hidden="true"><use href="#i-soundwave"/></svg>Visualizer</button></div>
+</div>
+
+<div class="card cs">
+ <p id="skyNow" style="display:none"></p>
+ <div class="lab"><svg class="ic" aria-hidden="true"><use href="#i-sun-2"/></svg>Brightness <b id="briV"></b></div>
+ <input type="range" id="bri" min="1" max="255" aria-label="Brightness">
+ <div id="spdBox"><div class="lab"><svg class="ic" aria-hidden="true"><use href="#i-wind"/></svg>Speed <b id="spdV"></b></div>
+ <input type="range" id="spd" min="1" max="10" aria-label="Speed"></div>
+</div>
+
 <div class="card cw">
+ <h2>Colour</h2>
  <div class="wheel" id="wheel"><div class="knob" id="knob"></div></div>
  <p class="hint" id="hint">Drag on the wheel to pick a colour</p>
  <div class="sw" id="sw"></div>
 </div>
-
-<div class="card cf"><div class="fx" id="fx"></div></div>
-
-<div class="card cs">
- <p id="skyNow" style="display:none"></p>
- <div class="lab">Brightness <b id="briV"></b></div>
- <input type="range" id="bri" min="1" max="255">
- <div id="spdBox"><div class="lab">Speed <b id="spdV"></b></div>
- <input type="range" id="spd" min="1" max="10"></div>
 </div>
 
-<div class="card cx"><details><summary>Wi-Fi &amp; settings</summary><div class="set">
+<div class="col">
+<div class="card cf"><div id="fx"></div><p id="fxDesc"></p></div>
+
+<div class="card cx"><details><summary><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>Wi-Fi &amp; settings<svg class="ic chev" aria-hidden="true"><use href="#i-alt-arrow-down"/></svg></summary><div class="set">
  <div id="wst"></div>
  <label>Saved networks <span style="color:var(--mut)">(the lamp joins the strongest one)</span></label>
  <div id="nets"></div>
@@ -123,6 +204,11 @@ select,input[type=text],input[type=password],.btn{width:100%;font-size:16px;padd
  <input type="text" id="ssidTxt" placeholder="…or type the network name" autocapitalize="off" autocorrect="off">
  <input type="password" id="pass" placeholder="Password">
  <button class="btn pri" onclick="join()">Save network</button>
+<label>Music server (craftikMusic)</label>
+ <input type="text" id="murl" placeholder="https://eco.craftik.bd/music" autocapitalize="off" autocorrect="off">
+ <input type="password" id="mkey" placeholder="Lamp key" autocomplete="off">
+ <div class="row"><button class="btn" style="width:100%" onclick="saveMusic()">Save music server</button></div>
+ <p class="mut" id="mkst"></p>
  <label>Location for Sky mode <span style="color:var(--mut)">(Dhaka by default)</span></label>
  <div class="row"><input type="text" id="lat" inputmode="decimal" placeholder="Latitude"><input type="text" id="lon" inputmode="decimal" placeholder="Longitude"></div>
  <button class="btn" onclick="saveLoc()">Save location</button>
@@ -136,13 +222,28 @@ select,input[type=text],input[type=password],.btn{width:100%;font-size:16px;padd
  <a class="btn" href="/diag" target="_blank" style="margin-top:16px">Diagnostics</a>
  <button class="btn warn" onclick="if(confirm('Forget ALL saved Wi-Fi networks?'))post('/api/forget',{})">Forget all Wi-Fi</button>
 </div></details></div>
+</div>
 
+<p class="credit">Icons: <a href="https://icon-sets.iconify.design/solar/" target="_blank" rel="noopener">Solar</a> by 480 Design, CC BY 4.0</p>
 </main><script>
 const $=i=>document.getElementById(i);
 let S={on:1,mode:0,color:'FFC880',bri:80,spd:3},pend=null,flying=false,touched=0,drag=false;
-const FX=[[13,'Sky – the real light outside, live'],[12,'Gradient – colours circling the moon'],[0,'Moon'],[4,'Moon glow'],[1,'Colour'],[3,'Breathe'],[6,'Candle'],[5,'Sunset'],[9,'Ember'],[2,'Rainbow'],[11,'Pastel'],[7,'Ocean'],[8,'Aurora'],[10,'Twilight']];
+const GROUPS=[['Music','wide3',[
+  [14,'Steady','music-note-2','The playing cover’s main colour, held steady'],
+  [15,'Cover','gallery','The playing cover’s colours, one by one'],
+  [16,'Visualizer','soundwave','Cover colours pulsing to the beat']]],
+ ['Live','wide2',[
+  [13,'Sky','cloud-sun','The real light outside, live'],
+  [12,'Gradient','colour-tuning','Neighbouring colours circling the moon']]],
+ ['Light','',[
+  [0,'Moon','moon','Warm moonlight',1],[4,'Moon glow','moon-stars','A slow, warm swell'],[1,'Colour','palette','One colour of your choice'],
+  [3,'Breathe','wind','Your colour, breathing'],[6,'Candle','fire','Candle flicker'],[5,'Sunset','sunset','Gold to ember and back'],
+  [9,'Ember','flame','Glowing coals'],[2,'Rainbow','magic-wand-3','All the colours'],[11,'Pastel','palette-2','Soft colours',1],
+  [7,'Ocean','waterdrops','Slow blues and teals'],[8,'Aurora','star-shine','Northern lights'],[10,'Twilight','moon-fog','Deep blue and violet']]]];
+const FX=GROUPS.flatMap(g=>g[2]);
+const icon=n=>'<svg class="ic" aria-hidden="true"><use href="#i-'+n+'"/></svg>';
 const SW=['FFC880','FFFFFF','FF3B30','FF9500','FFD60A','34C759','00C7BE','0A84FF','5E5CE6','FF2D92'];
-const ANIM=[2,3,4,5,6,7,8,9,10,11,12],COLOURED=[1,3];
+const ANIM=[2,3,4,5,6,7,8,9,10,11,12,15,16],COLOURED=[1,3];
 
 function tfetch(u,o={}){const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);return fetch(u,{...o,signal:c.signal}).finally(()=>clearTimeout(t))}
 function post(u,d){return tfetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(d)})}
@@ -172,7 +273,7 @@ W.addEventListener('pointerup',()=>drag=false);W.addEventListener('pointercancel
 
 $('sw').innerHTML=SW.map(c=>`<b style="background:#${c}" onclick="swatch('${c}')"></b>`).join('');
 function swatch(c){const d={color:c};if(!COLOURED.includes(S.mode))d.mode=1;if(!S.on)d.on=1;send(d)}
-$('fx').innerHTML=FX.map(([m,n])=>`<button id="fx${m}"${m>=12?' class="wide"':''} onclick="send({mode:${m},on:1})"><i class="i${m}"></i>${n}</button>`).join('');
+$('fx').innerHTML=GROUPS.map(([t,c,l])=>'<div class="grp"><h2>'+t+'</h2><div class="fx '+c+'">'+l.map(([m,n,i,d,dk])=>`<button id="fx${m}" title="${d}" onclick="send({mode:${m},on:1})"><i class="i${m}${dk?' dk':''}">${icon(i)}</i>${n}</button>`).join('')+'</div></div>').join('');
 for(const id of['bri','spd']){$(id).oninput=e=>{$(id+'V').textContent=e.target.value;send({[id]:e.target.value})}}
 
 function q(r){return r>-60?'great':r>-70?'good':r>-78?'weak':'very weak'}
@@ -182,27 +283,60 @@ function draw(){
  if(document.activeElement!=$('bri')){$('bri').value=S.bri}$('briV').textContent=S.bri;
  if(document.activeElement!=$('spd')){$('spd').value=S.spd}$('spdV').textContent=S.spd;
  $('spdBox').style.display=ANIM.includes(S.mode)?'':'none';
- FX.forEach(([m])=>$('fx'+m).classList.toggle('sel',S.mode==m));
+ FX.forEach(([m,,,d])=>{$('fx'+m).classList.toggle('sel',S.mode==m);if(S.mode==m)$('fxDesc').textContent=d});
  document.body.style.setProperty('--cur','#'+S.color);knob(S.color);W.classList.toggle('dim',!COLOURED.includes(S.mode));
  $('hint').textContent=COLOURED.includes(S.mode)?'Drag on the wheel to pick a colour':'Touch the wheel to switch to a solid colour';
  if(S.txLevels&&!$('tx').options.length)S.txLevels.forEach((v,i)=>$('tx').add(new Option(v=='Auto'?'Auto (recommended)':v+' dBm',i)));
  if('tx'in S)$('tx').value=S.tx;if('lr'in S)$('lr').value=S.lr;if('ble'in S)$('ble').value=S.ble;
  if(S.nets)$('nets').innerHTML=S.nets.map(n=>'<div class="nrow"><span>'+esc(n)+'</span><button data-n="'+esc(n)+'" onclick="forgetNet(this.dataset.n)">Remove</button></div>').join('')||'<p class="mut">None saved yet.</p>';
- const k=S.sky;$('skyNow').style.display=S.mode==13?'':'none';
- if(k){$('skyNow').innerHTML=!k.t?'Getting the time from the internet…':'<b>'+k.phase+'</b> <span>· sun '+k.el+'°</span>'+(k.code>=0?' · '+wx(k.code):'')+(k.cloud>=0?' <span>· '+k.cloud+'% clouds</span>':'')+(k.el<-6?' <span>· moon '+Math.round(k.moon*100)+'%</span>':'');
+ const k=S.sky,mu=S.music;$('skyNow').style.display=S.mode==13?'':'none';
+ if(mu){if(document.activeElement!=$('murl'))$('murl').value=mu.url;$('mkst').textContent=mu.key?'A key is saved (it is never shown). Type a new one only to change it. Changing the server clears it.':'No key saved yet.';
+  if(mu!==MU){MU=mu;muAt=Date.now()}drawCard(mu)}
+ if(k){if(S.mode==13)$('skyNow').innerHTML=!k.t?'Getting the time from the internet…':'<b>'+k.phase+'</b> <span>· sun '+k.el+'°</span>'+(k.code>=0?' · '+wx(k.code):'')+(k.cloud>=0?' <span>· '+k.cloud+'% clouds</span>':'')+(k.el<-6?' <span>· moon '+Math.round(k.moon*100)+'%</span>':'');
   if(document.activeElement!=$('lat'))$('lat').value=k.lat;if(document.activeElement!=$('lon'))$('lon').value=k.lon}
  if('ssid'in S)$('wst').innerHTML=S.connected?'Connected to <b>'+esc(S.ssid)+'</b> · '+S.rssi+' dBm ('+q(S.rssi)+')<br>Address: '+S.ip
   :(S.ssid?'Connecting to <b>'+esc(S.ssid)+'</b>… '+esc(S.lastError||''):'No network saved yet.')}
 function forgetNet(n){if(confirm('Forget '+n+'?'))post('/api/forget',{ssid:n}).then(()=>setTimeout(poll,3000)).catch(()=>alert('No reply – try again'))}
 function wx(c){return c<0?'':c==0?'Clear':c<=2?'Partly cloudy':c==3?'Overcast':c<=48?'Fog':c<=57?'Drizzle':c<=67?'Rain':c<=77?'Snow':c<=82?'Showers':c<=86?'Snow showers':'Thunderstorm'}
+function saveMusic(){const u=$('murl').value.trim(),k=$('mkey').value;
+ post('/api/music',k?{url:u,key:k}:{url:u}).then(r=>r.json()).then(s=>{if(s.error)return alert(s.error);$('mkey').value='';take(s)}).catch(()=>alert('No reply – try again'))}
+// ----- music card. Titles and artists are untrusted: they only ever go in with textContent.
+let MU=null,muAt=0,artId='';
+function musicStatus(m){
+ if(m.state=='playing'||m.state=='paused'){
+  if(S.mode==16&&S.on){if(m.levels=='none')return m.source=='spotify'?'No beat data for Spotify – soft breathing, not synced':'No beat data for this song – soft breathing, not synced';
+   if(m.levels=='waiting')return 'Getting the beat data…'}
+  return m.state=='paused'?'Paused':''}
+ return {connecting:'Checking the music server…',nothing:'Nothing playing',badkey:m.key?'Wrong key – check it in settings':'Server reachable. Add your lamp key in settings.',
+  blocked:'Too many wrong-key attempts – waiting a minute',unreachable:'Music server unreachable',notapi:'The server answers, but not with the lamp API'}[m.state]||''}
+function clock(ms){const t=Math.max(0,Math.floor(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
+function tick(){const m=MU;if(!m||!m.dur)return;
+ const p=Math.min(m.dur,m.pos+(m.state=='playing'?Math.min(Date.now()-muAt,20000):0));
+ $('mfill').style.width=100*p/m.dur+'%';$('mpos').textContent=clock(p);$('mdur').textContent=clock(m.dur)}
+function drawCard(m){
+ const on=m.state=='playing'||m.state=='paused';
+ $('mtitle').textContent=on?(m.title||'Unknown title'):'Music';
+ $('martist').textContent=on?m.artist:'';
+ $('msrc').textContent=on?(m.source=='spotify'?'Spotify':'craftikMusic'):'';
+ $('mstat').textContent=musicStatus(m);
+ $('mprog').style.display=on&&m.dur?'':'none';
+ const cols=on?(m.colors||[]).filter(c=>/^[0-9A-F]{6}$/.test(c)):[],root=document.body.style;
+ $('msw').innerHTML=cols.map(c=>'<b style="background:#'+c+'"></b>').join('');
+ for(let i=0;i<4;i++)cols[i]?root.setProperty('--c'+i,'#'+cols[i]):root.removeProperty('--c'+i);
+ const want=on&&m.art?m.id:'';
+ if(want!=artId){artId=want;const i=$('mart');i.hidden=true;root.removeProperty('--art');
+  if(want){i.onload=()=>{i.hidden=false;root.setProperty('--art','url("/api/music/art?id='+encodeURIComponent(want)+'")')};i.onerror=()=>artId='';i.src='/api/music/art?id='+encodeURIComponent(want)}}
+ [14,15,16].forEach(n=>$('mm'+n).classList.toggle('sel',!!S.on&&S.mode==n));
+ tick()}
+setInterval(tick,500);
 function saveLoc(){const a=parseFloat($('lat').value),o=parseFloat($('lon').value);
  if(isNaN(a)||isNaN(o)||Math.abs(a)>90||Math.abs(o)>180)return alert('Enter latitude (-90..90) and longitude (-180..180), e.g. 23.81 and 90.41');send({lat:a,lon:o})}
 function poll(){if(flying||pend||drag||Date.now()-touched<4000)return;
- tfetch('/api/state').then(r=>r.json()).then(s=>{take(s);net('ok','Connected')}).catch(()=>net('bad','No reply – weak signal'))}
+ tfetch('/api/state'+(document.hidden?'':'?card=1')).then(r=>r.json()).then(s=>{take(s);net('ok','Connected')}).catch(()=>net('bad','No reply – weak signal'))}
 function scan(){$('ssid').innerHTML='<option>Scanning…</option>';tfetch('/api/scan').then(r=>r.json()).then(l=>{
  $('ssid').innerHTML=l.length?'':'<option value="">Nothing found</option>';
  l.forEach(n=>$('ssid').add(new Option(n.ssid+' · '+n.rssi+' dBm',n.ssid)))}).catch(()=>$('ssid').innerHTML='<option value="">Scan failed – try again</option>')}
 function join(){const s=$('ssidTxt').value||$('ssid').value;if(!s)return alert('Pick or type a network first');
  post('/api/wifi',{ssid:s,pass:$('pass').value}).then(()=>{$('wst').textContent='Saved. The lamp is connecting…';$('pass').value='';setTimeout(poll,4000)}).catch(()=>alert('No reply – try again'))}
-draw();poll();setInterval(poll,6000);
+draw();poll();setInterval(poll,4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 </script></body></html>)HTML";

@@ -17,11 +17,16 @@ Original hardware design and starter code by
   - The weather comes from [Open-Meteo](https://open-meteo.com) every 15 minutes. It's free,
     needs no account, and only gets your coordinates.
   - The location defaults to Dhaka and can be changed under settings.
+- **Three music modes and a music card:** the lamp follows the song playing in craftikMusic
+  (which also reports Spotify) with its cover colours, the cover art itself, or a visualiser.
+  The web page shows the song and its cover. See [Music modes](#music-modes).
 - **13 more effects:** Moon, Moon glow, Colour, Breathe, Candle, Sunset, Ember, Rainbow, Pastel,
   Ocean, Aurora, Twilight and Gradient (colours circling the moon). All animations are smooth
   and tuned so that they stay visible through the diffuser.
-- **Phone and desktop web app:** colour wheel, swatches, brightness and speed sliders. The layout
-  is one column on phones and two columns on tablets and laptops. Add it to your iPhone home
+- **Phone and desktop web app:** music card, grouped modes, colour wheel, swatches, brightness and
+  speed sliders. The layout is one column on phones and two columns on tablets and laptops. Icons
+  are [Solar](https://icon-sets.iconify.design/solar/) (bold) by 480 Design, CC BY 4.0, built into
+  the page. Add it to your iPhone home
   screen, or to the Mac Dock with Safari's **File → Add to Dock**, to get a full-screen app with
   its own moon icon. It's built for a weak Wi-Fi link: taps
   apply at once, requests are queued, and lost requests are retried.
@@ -121,6 +126,62 @@ setups you have to use PlatformIO's own Python instead of `python3`.
 To get the setup hotspot back later, use **Forget all Wi-Fi** on the page, or send `hotspot`
 over Bluetooth.
 
+## Music modes
+
+The moon-shaped diffuser blends the four LEDs into **one light**, so all four always show the
+same colour and the modes work over time, using the four cover colours from the server.
+
+| Mode | What the moon does |
+|---|---|
+| **Music** | Holds the cover's main colour |
+| **Cover** | Shows the cover's colours one after another, gliding between them; the main colour gets the most time (the speed slider sets the pace) |
+| **Visualizer** | Cover's colours, with the whole moon pulsing mostly with the bass. High sounds lean the colour toward another cover colour. The speed slider sets how fast the light falls. |
+
+The visualiser uses the server's level data (about 10 values a second), fetched 30 seconds at a
+time. To avoid jumps, it reads slightly ahead so each rise starts before its beat, and smooths
+the rise, fall and song position (`firmware/src/visual.h`). Spotify has no level data, so the
+moon breathes softly (**not synced** to the song).
+
+**Music card:** the top of the web page shows the cover, title, artist, progress, cover colours
+and buttons for the three modes. It's display only, since the API has no playback controls. The
+lamp downloads the cover and serves it to the browser, so the browser never gets the key. Anyone
+on your network who can open the lamp's page can see what's playing.
+
+The lamp contacts the server only while a music mode is lit or the page is open (visible).
+
+To avoid jumps on only four LEDs, the visualiser looks ahead in the level data so each rise
+starts before its beat, smooths the rise, fall and song position, blends neighbouring LEDs and
+never drops close to dark (`firmware/src/visual.h`).
+
+**Setup:** under **Wi-Fi & settings**, check the server address (the default is
+`https://eco.craftik.bd/music`), enter the lamp key, tap **Save music server**, then pick the
+a music mode. Until a key is saved, an `https://` server only gets the keyless
+`/api/health` check, so a missing key never counts as a bad attempt.
+
+| What's happening | What the lamp does |
+|---|---|
+| Playing | Cross-fades to the new song's colours and runs the selected mode |
+| Paused | Holds the colours, dimmed |
+| Nothing playing, or no cover colours | Calm warm moon light |
+| One or two failed requests | No change |
+| 3 failures in a row | Warm moon light; retries back off to every 30 s |
+| Wrong or missing key (401) | Retries every 60 s; saving the settings retries at once |
+| Too many wrong keys (429) | Waits 65 s, even if the settings are saved again |
+
+The page shows the current song or the problem, and `/diag` shows the poll counts. Network
+requests run in a separate task, so a slow or dead server doesn't stall the LEDs or the page.
+
+**The connection:** HTTPS, checked against the root certificate bundle that ships with ESP-IDF,
+including the hostname. No server certificate is pinned, so renewals need no firmware update.
+The connection is reused between polls. One limit: this Arduino build doesn't check certificate
+**expiry dates**. Plain `http://` is accepted only for a private home-network IP address.
+
+**The key:** it's stored unencrypted in the lamp's flash. It's write-only: the page and API
+report only whether a key is saved, and it's never logged. Changing the server's scheme, host
+or port clears it, so someone on your network can't point the lamp at their own server and
+collect it. The lamp's own page is plain HTTP, so save the key only on a network you trust.
+Redirects aren't followed.
+
 ## Controls
 
 **Web app:** everything is on the page. The power button is at the top, followed by the colour
@@ -135,8 +196,8 @@ on | off | toggle | mode <name> | color FF8800 | bri 1-255 | spd 1-10
 wifi Network|Password | forget | hotspot | reboot
 ```
 
-Mode names are `sky moon glow solid breathe candle sunset ember rainbow pastel ocean aurora
-twilight gradient`. You can send several commands at once by separating them with `;`.
+Mode names are `music cover visualizer sky moon glow solid breathe candle sunset ember rainbow pastel ocean
+aurora twilight gradient`. You can send several commands at once by separating them with `;`.
 Characteristic `…0003` (read/notify) reports the current state.
 
 **USB serial** (115200 baud):
@@ -157,6 +218,8 @@ Characteristic `…0003` (read/notify) reports the current state.
 firmware/              PlatformIO project (Arduino core 2.0.17, pinned)
   src/main.cpp         modes, Wi-Fi, web server, Bluetooth, serial commands
   src/sky.h            Sky mode: time sync, sun position, moon phase, Open-Meteo weather
+  src/visual.h         motion for the music modes (plain C++, can be simulated)
+  src/music.h          Music modes: song, cover art and level data from craftikMusic
   src/led_driver.h     WS2812 driver over SPI + DMA
   src/web_page.h       the phone web app (source)
   tools/gen_web.py     gzips the web app before every build -> web_page_gz.h
